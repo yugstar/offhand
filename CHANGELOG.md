@@ -3,6 +3,8 @@
 ## 0.2.0
 
 - Updates keep the permissions you gave. Coming from 0.1.0 you allow them one last time: in System Settings, Privacy & Security, Accessibility, select Offhand and click the minus button, then open Offhand.
+- A pause to think no longer ends the sentence with a full stop.
+- The dots move only while you talk.
 
 ## 0.1.0
 

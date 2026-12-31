@@ -31,6 +31,9 @@ models="build/$NAME.app/Contents/Resources/models"
 heard=$("$t/listen" "$models/silero_vad.onnx" "$models/en-ru-uk.tzf" "$t/en.wav" en); echo "   heard: $heard"
 right=0; for word in login page crashes password empty find bug fix test; do if grep -qi "$word" <<<"$heard"; then right=$((right + 1)); fi; done
 [ "$right" -ge 8 ] || fail "only $right of 9 words"
+say -v Samantha -o "$t/pause.wav" --data-format=LEI16@16000 "[[slnc 300]] If the test fails [[slnc 1200]] run it again and send me the log. [[slnc 300]]"
+heard=$("$t/listen" "$models/silero_vad.onnx" "$models/en-ru-uk.tzf" "$t/pause.wav" en); echo "   with a pause: $heard"
+grep -qi "test fails,\? run it again" <<<"$heard" || fail "a pause ended the sentence"
 
 echo "4. Adding a language to the app itself (a copy with its own settings)"
 ./packs.sh Hindi Urdu
