@@ -1,5 +1,9 @@
 # Changes
 
+## 0.2.0
+
+- Updates keep the permissions you gave. Coming from 0.1.0 you allow them one last time: in System Settings, Privacy & Security, Accessibility, select Offhand and click the minus button, then open Offhand.
+
 ## 0.1.0
 
 The first version.

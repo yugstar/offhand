@@ -30,5 +30,6 @@ cp App.icns LICENSE NOTICE languages.tsv "$app/Contents/Resources/"
 for m in $MODELS; do gunzip -c "$engine/models/$m.gz" > "$app/Contents/Resources/models/$m"; done
 xcrun swiftc -O -swift-version 5 -target arm64-apple-macos14.0 -import-objc-header "$engine/include/tinyasr.h" \
     Sources/*.swift "$engine/target/release/libtinyasr.a" -o "$app/Contents/MacOS/$NAME"
-codesign --force --options runtime --entitlements App.entitlements --sign - "$app"
+# SIGN_AS: the certificate that releases are signed with, so that macOS knows an update as the same app and keeps its permissions
+codesign --force --options runtime --entitlements App.entitlements --sign "${SIGN_AS:--}" "$app"
 echo "Built $app ($(du -sh "$app" | cut -f1 | tr -d ' '))"
