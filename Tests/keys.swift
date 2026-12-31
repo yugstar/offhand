@@ -15,9 +15,9 @@ import AppKit
         window.makeKeyAndOrderFront(nil)
         window.makeFirstResponder(field)
         _ = key.use(.standard)
-        after(5) { self.seen.append("|"); _ = self.key.use(Shortcut.pressed(49, [.control, .option], " ")) }
+        after(6.5) { self.seen.append("|"); _ = self.key.use(Shortcut.pressed(49, [.control, .option], " ")) }
         print("typing allowed: \(Typing.allowed)")
-        after(8) {   // meanwhile press.swift uses the keyboard
+        after(9.5) {   // meanwhile press.swift uses the keyboard: its first keys are done after about 5 seconds, ⌃⌥Space comes at about 8
             print("keys: \(self.seen.joined(separator: " "))")
             self.field.string = ""
             if Typing.allowed { DispatchQueue.global().async { Typing.write(Self.words) } }

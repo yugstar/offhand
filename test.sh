@@ -51,7 +51,7 @@ open -a "$copy" build/packs/Urdu.offhand; sleep 6   # the same model under anoth
 pkill -f "$copy" || fail "the app is not running"
 echo "   a broken file is refused, a good one is added and chosen"
 
-if [ "${1:-}" = "--keys" ]; then   # takes the keyboard for 10 seconds; the terminal needs Accessibility
+if [ "${1:-}" = "--keys" ]; then   # takes the keyboard for 12 seconds; the terminal needs Accessibility
     echo "5. Holding the key and typing"
     compile Tests/press.swift -o "$t/press"
     compile -parse-as-library Sources/Shortcut.swift Sources/TalkKey.swift Sources/Typing.swift Tests/keys.swift -o "$t/keys"

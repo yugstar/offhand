@@ -1,8 +1,9 @@
-# Every change is built and tested on a real Mac. A version tag also publishes the app, with a signed proof that this workflow built it.
+# Every change is built and tested on a real Mac. "Run workflow" on main also publishes the version in Info.plist, with a signed proof that this workflow built it.
 name: build
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -28,22 +29,21 @@ jobs:
           name: ${{ env.NAME }}
           path: ${{ env.NAME }}.zip
           retention-days: 14
-      - if: startsWith(github.ref, 'refs/tags/v')
+      - if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: ${{ env.NAME }}.zip
-      - if: startsWith(github.ref, 'refs/tags/v')
-        name: Language files, once (Languages.swift has the address)
+      - if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view languages-1 >/dev/null 2>&1; then exit 0; fi
-          ./packs.sh
-          gh release create languages-1 build/packs/*.offhand --latest=false --title "Language files" --notes "Offhand opens the right one for you: menu bar icon, Add a language."
-      - if: startsWith(github.ref, 'refs/tags/v')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          [ "$GITHUB_REF_NAME" = "v$(plutil -extract CFBundleShortVersionString raw Info.plist)" ] || { echo "The tag and Info.plist name different versions"; exit 1; }
-          awk -v v="## ${GITHUB_REF_NAME#v}" 'index($0, v) == 1 {on = 1; next} /^## / {on = 0} on' CHANGELOG.md > notes.md
-          gh release create "$GITHUB_REF_NAME" "$NAME.zip" "$NAME.zip.sha256" --title "$NAME ${GITHUB_REF_NAME#v}" --notes-file notes.md
+          VERSION=$(plutil -extract CFBundleShortVersionString raw Info.plist)
+          if gh release view "v$VERSION" >/dev/null 2>&1; then echo "$VERSION is already out: raise the version in Info.plist and CHANGELOG.md first"; exit 1; fi
+          # the language files are published once; Languages.swift has their address
+          if ! gh release view languages-1 >/dev/null 2>&1; then
+            ./packs.sh
+            gh release create languages-1 build/packs/*.offhand --target "$GITHUB_SHA" --latest=false --title "Language files" --notes "Offhand opens the right one for you: menu bar icon, Add a language."
+          fi
+          awk -v v="## $VERSION" 'index($0, v) == 1 {on = 1; next} /^## / {on = 0} on' CHANGELOG.md > notes.md
+          gh release create "v$VERSION" "$NAME.zip" "$NAME.zip.sha256" --target "$GITHUB_SHA" --title "$NAME $VERSION" --notes-file notes.md
