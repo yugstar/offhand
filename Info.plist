@@ -25,6 +25,6 @@
         <key>UTTypeConformsTo</key><array><string>public.data</string></array>
         <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>offhand</string></array></dict>
     </dict></array>
-    <key>NSMicrophoneUsageDescription</key><string>It listens only from one tap of your key to the next. The sound becomes text on this Mac and is never saved or sent.</string>
+    <key>NSMicrophoneUsageDescription</key><string>It hears you only when you press your key, and writes what you say. Your voice stays on this Mac.</string>
 </dict>
 </plist>

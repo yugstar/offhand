@@ -28,6 +28,9 @@ import ServiceManagement
         recorder.level = { [weak self] level in DispatchQueue.main.async { MainActor.assumeIsolated { self?.hud.level = level } } }
         Settings.shared.apply = { [weak self] in self?.key.use($0) ?? false }
         _ = key.use(Settings.shared.shortcut)
+        DistributedNotificationCenter.default().addObserver(forName: Notification.Name("com.apple.accessibility.api"), object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { after(1) { self?.useNewPermission() } }   // macOS says so a moment before it is true
+        }
         if !UserDefaults.standard.bool(forKey: "welcomed") {
             UserDefaults.standard.set(true, forKey: "welcomed")
             welcome.show()
@@ -36,9 +39,11 @@ import ServiceManagement
         }
     }
 
-    /// Back from System Settings: open again, with the window, to have the permission.
-    func applicationDidBecomeActive(_ notification: Notification) {
-        guard Typing.asked, !Typing.allowed else { return }
+    func applicationDidBecomeActive(_ notification: Notification) { useNewPermission() }
+
+    /// The switch in System Settings was moved, or the user came back from there: open again, with the window, to have the permission.
+    private func useNewPermission() {
+        guard Typing.asked, !Typing.allowed, state == .idle else { return }
         UserDefaults.standard.set(false, forKey: "welcomed")
         Typing.reopen()
     }
@@ -105,6 +110,7 @@ import ServiceManagement
         case .success(""): hud.show(.note("Heard nothing"))
         case .success(let text):
             last = text
+            if NSApp.isActive { return Heard.shared.text = text }
             if Typing.allowed { return Typing.write(text + " ") }
             copy(text)
             hud.show(.note("Copied. Press ⌘V to paste"))
@@ -139,7 +145,7 @@ import ServiceManagement
             (submenu ?? menu).addItem(row)
             return row
         }
-        add("Tap \(Settings.shared.shortcut.label), speak, tap again", nil)
+        add("Press \(Settings.shared.shortcut.label) and speak", nil)
         menu.addItem(.separator())
         let languages = Languages.shared, others = NSMenu()
         for one in languages.added { add(one.name, #selector(choose), on: one == languages.current, value: one) }
@@ -148,7 +154,7 @@ import ServiceManagement
         menu.addItem(.separator())
         add("Copy last text", last.isEmpty ? nil : #selector(copyLast))
         add("Start at login", #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled)
-        add("Key, permissions and help…", #selector(showWelcome))
+        add("Settings…", #selector(showWelcome))
         menu.addItem(.separator())
         add("Quit \(appName) \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")", #selector(quit))
     }

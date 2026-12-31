@@ -7,7 +7,10 @@ enum Typing {
 
     @MainActor static func ask() {
         asked = true
-        CGRequestPostEventAccess()
+        let before = UserDefaults.standard.bool(forKey: "askedTyping")
+        UserDefaults.standard.set(true, forKey: "askedTyping")
+        CGRequestPostEventAccess()   // puts the app in the list; the first time macOS shows a question that leads there
+        if before { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!) }
     }
 
     /// macOS tells a running app nothing about a permission it was just given; only a newly opened one has it.

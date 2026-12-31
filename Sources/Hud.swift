@@ -48,8 +48,8 @@ private struct HudView: View {
         HStack(spacing: 10) {
             switch hud.phase {
             case .hidden: EmptyView()
-            case .ready: Dots(level: 0); Shimmer(text: "\(appName) is ready. Tap \(Settings.shared.shortcut.label) and speak")
-            case .listening: Dots(level: hud.level); Shimmer(text: "Listening. Tap \(Settings.shared.shortcut.label) to finish")
+            case .ready: Dots(level: 0); Shimmer(text: "\(appName) is ready. Press \(Settings.shared.shortcut.label) and speak")
+            case .listening: Dots(level: hud.level); Shimmer(text: "Listening. Press \(Settings.shared.shortcut.label) to finish")
             case .writing: Dots(level: 0); Shimmer(text: "Writing")
             case .note(let text):
                 Text(text)

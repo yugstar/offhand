@@ -1,18 +1,18 @@
 import AppKit
 import Carbon.HIToolbox
 
-/// The key that starts and stops listening: one modifier key alone (right ⌥), or a key press (F5, ⌃⌥Space).
+/// The key that starts and stops listening: one modifier key alone (right Option), or a key press (F5, ⌃⌥Space).
 struct Shortcut: Equatable {
     let code: UInt16
     let modifiers: UInt32   // Carbon's, 0 for a modifier key alone
     let label: String
 
-    static let standard = Shortcut(code: 61, modifiers: 0, label: "right ⌥")
+    static let standard = Shortcut(code: 61, modifiers: 0, label: "right Option ⌥")
 
     /// Modifier keys: name, the flag while either side is down, and the flag of the other side.
     static let alone: [UInt16: (label: String, flag: UInt64, otherSide: UInt64)] = [
-        61: ("right ⌥", 0x80000, 0x20), 58: ("left ⌥", 0x80000, 0x40), 54: ("right ⌘", 0x100000, 0x08), 55: ("left ⌘", 0x100000, 0x10),
-        62: ("right ⌃", 0x40000, 0x01), 59: ("left ⌃", 0x40000, 0x2000), 60: ("right ⇧", 0x20000, 0x02), 56: ("left ⇧", 0x20000, 0x04), 63: ("fn", 0x800000, 0)]
+        61: ("right Option ⌥", 0x80000, 0x20), 58: ("left Option ⌥", 0x80000, 0x40), 54: ("right Command ⌘", 0x100000, 0x08), 55: ("left Command ⌘", 0x100000, 0x10),
+        62: ("right Control ⌃", 0x40000, 0x01), 59: ("left Control ⌃", 0x40000, 0x2000), 60: ("right Shift ⇧", 0x20000, 0x02), 56: ("left Shift ⇧", 0x20000, 0x04), 63: ("fn", 0x800000, 0)]
     static let allFlags: UInt64 = 0x9E0000   // Shift, Control, Option, Command and fn
 
     private static let names: [Int: String] = [kVK_Space: "Space", kVK_Return: "↩", kVK_Tab: "⇥", kVK_Delete: "⌫", kVK_ForwardDelete: "⌦", kVK_Home: "↖", kVK_End: "↘",
@@ -42,7 +42,8 @@ struct Shortcut: Equatable {
     private init() {
         let saved = UserDefaults.standard.array(forKey: "shortcut") ?? []
         if saved.count == 3, let code = saved[0] as? Int, let modifiers = saved[1] as? Int, let label = saved[2] as? String {
-            shortcut = Shortcut(code: UInt16(code), modifiers: UInt32(modifiers), label: label)
+            let alone = modifiers == 0 ? Shortcut.alone[UInt16(code)]?.label : nil
+            shortcut = Shortcut(code: UInt16(code), modifiers: UInt32(modifiers), label: alone ?? label)
         } else { shortcut = .standard }
     }
 

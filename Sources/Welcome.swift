@@ -1,7 +1,7 @@
 import AVFoundation
 import SwiftUI
 
-/// The first window: what the app can and cannot do, the two permissions, and a place to try it.
+/// The app's one window. It asks for one thing at a time, then shows the key and the language.
 @MainActor final class Welcome {
     private var window: NSWindow?
 
@@ -24,62 +24,85 @@ import SwiftUI
     }
 }
 
+/// Words spoken while the window is in front, where there is nowhere to type them.
+@MainActor final class Heard: ObservableObject {
+    static let shared = Heard()
+    @Published var text = ""
+}
+
 private struct WelcomeView: View {
     let done: () -> Void
     @State private var microphone = AVCaptureDevice.authorizationStatus(for: .audio)
     @State private var typing = Typing.allowed
-    @State private var trial = ""
+    @ObservedObject private var heard = Heard.shared
     @ObservedObject private var settings = Settings.shared
     @ObservedObject private var languages = Languages.shared
     private let clock = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            HStack(spacing: 14) {
-                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 64, height: 64)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Tap \(settings.shortcut.label), speak, tap again").font(.system(size: 21, weight: .semibold))
-                    Text("Your words appear where the cursor is.").foregroundStyle(.secondary)
-                }
-            }
-            VStack(alignment: .leading, spacing: 9) {
-                fact("wifi.slash", "No internet. macOS itself blocks this app from going online.")
-                fact("keyboard", "It does not read what you type. It only learns when your key is pressed.")
-                fact("trash", "Sound is turned into text on this Mac and forgotten. Nothing is saved.")
-            }
-            VStack(spacing: 0) {
-                row("Your key", settings.problem.isEmpty ? "Any key you like: one on its own, such as right ⌥, or several, such as ⌃⌥Space." : settings.problem) {
-                    Button(settings.choosing ? "Press a key…" : settings.shortcut.label) { settings.choose() }
-                }
-                Divider()
-                row("Language", "English is in the app. Any other is a separate download, so that the app stays small.") { languageMenu }
-                Divider()
-                permission("Microphone", "Listens only between the two taps.", allowed: microphone == .authorized) {
-                    if microphone == .notDetermined { AVCaptureDevice.requestAccess(for: .audio) { _ in } } else { open("Privacy_Microphone") }
-                }
-                Divider()
-                permission("Accessibility (optional)", "Writes the words for you. Without it they go to the clipboard and you press ⌘V.", allowed: typing) {
-                    Typing.ask()
-                    open("Privacy_Accessibility")
-                }
-            }
-            .background(RoundedRectangle(cornerRadius: 10).fill(.quaternary.opacity(0.5)))
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Try it here").font(.headline)
-                TextField("Click here, tap \(settings.shortcut.label) and say something", text: $trial, axis: .vertical)
-                    .textFieldStyle(.roundedBorder).lineLimit(2...4)
-            }
-            HStack {
-                Text("Find it later in the menu bar.").foregroundStyle(.secondary)
-                Spacer()
-                Button("Done", action: done).keyboardShortcut(.defaultAction)
-            }
+        VStack(spacing: 0) {
+            if microphone != .authorized { hear } else if !typing { write } else { ready }
         }
-        .padding(EdgeInsets(top: 44, leading: 30, bottom: 24, trailing: 30))
-        .frame(width: 500)
+        .multilineTextAlignment(.center)
+        .padding(EdgeInsets(top: 52, leading: 40, bottom: 26, trailing: 40))
+        .frame(width: 480, height: 370)
         .onReceive(clock) { _ in
             microphone = AVCaptureDevice.authorizationStatus(for: .audio)
             typing = Typing.allowed
+        }
+    }
+
+    // MARK: the three pages
+
+    @ViewBuilder private var hear: some View {
+        Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 104, height: 104).accessibilityHidden(true)
+        title("Speak. It types.", "Your voice stays on this Mac.")
+        Spacer()
+        main("Allow microphone") {
+            if microphone == .notDetermined { AVCaptureDevice.requestAccess(for: .audio) { _ in } } else {
+                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")!)
+            }
+        }
+    }
+
+    @ViewBuilder private var write: some View {
+        Switch()
+        title("Let it type for you", "Turn on \(appName) in System Settings.")
+        Spacer()
+        main("Open System Settings") { Typing.ask() }
+    }
+
+    @ViewBuilder private var ready: some View {
+        Keys(shortcut: settings.shortcut)
+        title("Press \(settings.shortcut.label)", heard.text.isEmpty ? "Talk. Press it again." : heard.text)
+        Spacer()
+        HStack(alignment: .bottom, spacing: 16) {
+            choice("Key") { Button(settings.choosing ? "Press any key…" : settings.shortcut.label) { settings.choose() } }
+            choice("Language") { languageMenu }
+            Spacer()
+            Button("Done", action: done).keyboardShortcut(.defaultAction).controlSize(.large)
+        }
+        if !settings.problem.isEmpty { Text(settings.problem).font(.callout).foregroundStyle(.secondary).padding(.top, 14) }
+    }
+
+    // MARK: parts
+
+    private func title(_ text: String, _ more: String) -> some View {
+        VStack(spacing: 8) {
+            Text(text).font(.system(size: 26, weight: .semibold))
+            Text(more).font(.system(size: 15)).foregroundStyle(.secondary).lineLimit(4).fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.top, 24)
+    }
+
+    private func main(_ text: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Text(text).frame(width: 200) }.keyboardShortcut(.defaultAction).controlSize(.extraLarge)
+    }
+
+    private func choice(_ name: String, @ViewBuilder control: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(name).font(.callout).foregroundStyle(.secondary)
+            control()
         }
     }
 
@@ -92,30 +115,52 @@ private struct WelcomeView: View {
         }
         .fixedSize()
     }
+}
 
-    private func fact(_ icon: String, _ text: String) -> some View {
-        Label { Text(text).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: icon).foregroundStyle(Brand.voice).frame(width: 22) }
-    }
+/// The bottom row of a Mac's keyboard with the chosen key lit, or the keys themselves when they are not in that row.
+private struct Keys: View {
+    let shortcut: Shortcut
+    private static let row: [(code: UInt16, symbol: String, name: String, width: CGFloat)] = [
+        (63, "", "fn", 40), (59, "⌃", "control", 46), (58, "⌥", "option", 46), (55, "⌘", "command", 56), (49, "", "", 80), (54, "⌘", "command", 56), (61, "⌥", "option", 46)]
 
-    private func permission(_ name: String, _ why: String, allowed: Bool, ask: @escaping () -> Void) -> some View {
-        row(name, why) {
-            if allowed { Label("Allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green) } else { Button("Allow…", action: ask) }
-        }
-    }
-
-    private func row(_ name: String, _ why: String, @ViewBuilder control: () -> some View) -> some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(name).fontWeight(.medium)
-                Text(why).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+    var body: some View {
+        HStack(spacing: 5) {
+            if shortcut.modifiers == 0, Self.row.contains(where: { $0.code == shortcut.code }) {
+                ForEach(Self.row, id: \.code) { key in cap(key.symbol, key.name, key.width, lit: key.code == shortcut.code) }
+            } else {
+                Text(shortcut.label).font(.system(size: 22, weight: .medium)).foregroundStyle(.black.opacity(0.8)).padding(.horizontal, 22).frame(height: 52)
+                    .background(RoundedRectangle(cornerRadius: 9).fill(Brand.voice))
             }
-            Spacer()
-            control()
         }
-        .padding(12)
+        .frame(height: 64)
+        .accessibilityHidden(true)
     }
 
-    private func open(_ pane: String) {
-        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)")!)
+    private func cap(_ symbol: String, _ name: String, _ width: CGFloat, lit: Bool) -> some View {
+        VStack(spacing: 5) {
+            Text(symbol).font(.system(size: 14, weight: .medium))
+            Text(name).font(.system(size: 9.5, weight: .medium))
+        }
+        .foregroundStyle(lit ? Color.black.opacity(0.8) : .secondary)
+        .frame(width: width, height: 50)
+        .background(RoundedRectangle(cornerRadius: 7).fill(lit ? AnyShapeStyle(Brand.voice) : AnyShapeStyle(.quaternary.opacity(0.6))))
+        .shadow(color: lit ? Brand.voice.opacity(0.45) : .clear, radius: 10)
+    }
+}
+
+/// What the row in System Settings looks like when it is on.
+private struct Switch: View {
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 34, height: 34)
+            Text(appName).font(.system(size: 15, weight: .medium))
+            Spacer()
+            Capsule().fill(Color.accentColor).frame(width: 40, height: 24).overlay(alignment: .trailing) { Circle().fill(.white).padding(2.5) }
+        }
+        .padding(.horizontal, 16)
+        .frame(width: 300, height: 62)
+        .background(RoundedRectangle(cornerRadius: 12).fill(.quaternary.opacity(0.6)))
+        .padding(.vertical, 21)
+        .accessibilityHidden(true)
     }
 }
