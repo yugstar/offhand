@@ -78,18 +78,20 @@ private struct HudView: View {
     }
 }
 
-/// Three dots that drift slowly from side to side and swell a little with the voice: alive, but easy to ignore.
+/// Three dots that drift slowly and swell a little while a voice is heard, and come to rest when it stops.
 private struct Dots: View {
     let level: Float
+    @State private var drift = Drift()
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: still)) { time in
+            let turn = still ? 0 : drift.turn(at: time.date, talking: level > 0.35)   // -41 dB: above a room with a fan
             let size = 6 + 2 * CGFloat(level)
             ZStack {
                 ForEach(0..<3, id: \.self) { i in
                     Circle().fill(Brand.voice).frame(width: size, height: size)
-                        .offset(x: place(of: i, at: time.date))
+                        .offset(x: CGFloat(i - 1) * 10 + CGFloat(3 * sin(turn - Double(i) * 0.8)))
                         .animation(.easeInOut(duration: 0.5), value: level)
                 }
             }
@@ -97,11 +99,18 @@ private struct Dots: View {
         .frame(width: 38, height: 22)
         .accessibilityHidden(true)
     }
+}
 
-    private func place(of dot: Int, at date: Date) -> CGFloat {
-        if still { return CGFloat(dot - 1) * 11 }
-        let turn = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 6) / 6 * 2 * Double.pi   // one slow turn in 6 seconds
-        return CGFloat(dot - 1) * 10 + CGFloat(3 * sin(turn - Double(dot) * 0.8))
+/// How far the dots have turned. Speeds up and slows down softly.
+private final class Drift {
+    private var turn = 0.0, speed = 0.0, last: Date?
+
+    func turn(at now: Date, talking: Bool) -> Double {
+        let step = min(0.1, max(0, now.timeIntervalSince(last ?? now)))
+        last = now
+        speed += ((talking ? 1 : 0) - speed) * min(1, step / 0.4)
+        turn += speed * step * 2 * .pi / 4   // one turn in 4 seconds of talking
+        return turn
     }
 }
 
