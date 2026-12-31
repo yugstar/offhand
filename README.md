@@ -11,9 +11,9 @@ You are about to give an app from the internet your microphone. These are the qu
 | You may ask | The answer | Check it |
 |---|---|---|
 | Does my voice leave my Mac? | No. The app has no right to use the network, so macOS refuses every connection. | `codesign -d --entitlements - /Applications/Offhand.app` lists two entries: the sandbox and the microphone. There is no network entry. |
-| When does it listen? | From one tap of the right ⌥ key to the next. macOS shows its orange microphone dot meanwhile. | [`App.swift`](Sources/App.swift), [`Recorder.swift`](Sources/Recorder.swift) |
-| Does it read what I type? | No. It asks macOS whether ⌥ is down and how many keys were pressed, never which ones. | [`OptionKey.swift`](Sources/OptionKey.swift), under 50 lines |
-| What does it save? | Your language choice. Sound is dropped once it is text. The last text stays in memory until you quit. | Look in `~/Library/Containers/io.github.yugstar.offhand` |
+| When does it listen? | From one tap of your key to the next. macOS shows its orange microphone dot meanwhile. | [`App.swift`](Sources/App.swift), [`Recorder.swift`](Sources/Recorder.swift) |
+| Does it read what I type? | No. macOS tells it about your chosen key and how many others were pressed, never which ones. | [`TalkKey.swift`](Sources/TalkKey.swift), under 80 lines |
+| What does it save? | Your language and key. Sound is dropped once it is text. The last text stays in memory until you quit. | Look in `~/Library/Containers/io.github.yugstar.offhand` |
 | Can it read my files? | No. The sandbox gives it a folder of its own. | The same `codesign` command |
 | Was the download built from this code? | Yes, by GitHub, with a signed record. | `gh attestation verify Offhand.zip --repo yugstar/offhand` |
 | What does it cost? | Nothing. No account, no trial, no ads, no analytics. | [Apache 2.0](LICENSE) |
@@ -42,6 +42,7 @@ Accessibility is a strong permission: macOS would let an app that has it do much
 ## Use
 
 - **Tap right ⌥**, speak, **tap it again**. Or hold it while you speak and let go.
+- Prefer another key? Click it in the first window and press what you like: right ⌘, fn, F5, ⌃⌥Space.
 - Works in any app where you can type.
 - The menu bar icon has the language (English or Hindi), the last text, and "Start at login".
 

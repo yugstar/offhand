@@ -34,11 +34,11 @@ right=0; for word in meeting starts tomorrow morning please send report before l
 if [ "${1:-}" = "--keys" ]; then   # takes the keyboard for 10 seconds; the terminal needs Accessibility
     echo "4. Holding the key and typing"
     compile Tests/press.swift -o "$t/press"
-    compile -parse-as-library Sources/OptionKey.swift Sources/Typing.swift Tests/keys.swift -o "$t/keys"
+    compile -parse-as-library Sources/Shortcut.swift Sources/TalkKey.swift Sources/Typing.swift Tests/keys.swift -o "$t/keys"
     signed_app keys
-    "$t/keys.app/Contents/MacOS/keys" > "$t/keys.txt" & sleep 2; "$t/press"; wait $!
+    "$t/keys.app/Contents/MacOS/keys" > "$t/keys.txt" & sleep 2; "$t/press"; wait %1
     sed 's/^/   /' "$t/keys.txt"
-    grep -qx "keys: down up down cancelled up" "$t/keys.txt" || fail "the key"
+    grep -qx "keys: down up down cancelled up | down up" "$t/keys.txt" || fail "the key"
     grep -qx "typed: exact" "$t/keys.txt" || fail "the typing"
 fi
 echo "All good."

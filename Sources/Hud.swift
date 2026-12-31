@@ -2,8 +2,8 @@ import SwiftUI
 
 /// The small pill at the bottom of the screen while you speak.
 @MainActor final class Hud: ObservableObject {
-    enum Phase: Equatable { case listening, writing, note(String) }
-    @Published var phase = Phase.listening
+    enum Phase: Equatable { case hidden, ready, listening, writing, note(String) }
+    @Published var phase = Phase.hidden
     @Published var level: Float = 0
     private var shown = 0
 
@@ -23,17 +23,20 @@ import SwiftUI
         self.phase = phase
         shown += 1
         guard let screen = NSScreen.main else { return }
-        let size = NSSize(width: 360, height: 72)
+        let size = NSSize(width: 480, height: 72)
         panel.setFrame(NSRect(x: screen.visibleFrame.midX - size.width / 2, y: screen.visibleFrame.minY + 24, width: size.width, height: size.height), display: true)
         panel.orderFrontRegardless()
-        if case .note = phase {
+        switch phase {
+        case .note, .ready:
             let this = shown
             after(2.5) { if self.shown == this { self.hide() } }
+        default: break
         }
     }
 
     func hide() {
         shown += 1
+        phase = .hidden   // the dots stop, so an unseen pill costs nothing
         panel.orderOut(nil)
     }
 }
@@ -44,12 +47,10 @@ private struct HudView: View {
     var body: some View {
         HStack(spacing: 10) {
             switch hud.phase {
-            case .listening:
-                Bars(level: hud.level)
-                Text("Listening. Tap right ⌥ to finish")
-            case .writing:
-                ProgressView().controlSize(.small)
-                Text("Writing")
+            case .hidden: EmptyView()
+            case .ready: Dots(level: 0); Shimmer(text: "\(appName) is ready. Tap \(Settings.shared.shortcut.label) and speak")
+            case .listening: Dots(level: hud.level); Shimmer(text: "Listening. Tap \(Settings.shared.shortcut.label) to finish")
+            case .writing: Dots(level: 0); Shimmer(text: "Writing")
             case .note(let text):
                 Text(text)
             }
@@ -66,20 +67,53 @@ private struct HudView: View {
     }
 }
 
-private struct Bars: View {
+/// Three dots that chase each other and melt together; they grow with the voice.
+private struct Dots: View {
     let level: Float
-    private let shape: [CGFloat] = [0.45, 0.8, 1, 0.7, 0.4]
+    @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
-        HStack(spacing: 3) {
-            ForEach(shape.indices, id: \.self) { i in
-                Capsule().fill(Brand.voice).frame(width: 3, height: 4 + 18 * shape[i] * CGFloat(level))
+        TimelineView(.animation(paused: still)) { time in
+            let size = 5.5 + 5 * CGFloat(level)
+            ZStack {
+                ForEach(0..<3, id: \.self) { i in
+                    Circle().fill(Brand.voice).frame(width: size, height: size)
+                        .offset(x: place(of: i, at: time.date))
+                        .animation(.easeOut(duration: 0.12), value: level)
+                }
             }
         }
-        .frame(height: 22)
-        .animation(.easeOut(duration: 0.12), value: level)
+        .frame(width: 38, height: 22)
+        .accessibilityHidden(true)
+    }
+
+    private func place(of dot: Int, at date: Date) -> CGFloat {
+        if still { return CGFloat(dot - 1) * 11 }
+        let turn: Double = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1000) * 3.2
+        return CGFloat(13 * sin(turn - Double(dot) * 0.75))
     }
 }
+
+/// Words with a light that passes over them.
+private struct Shimmer: View {
+    let text: String
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    var body: some View {
+        TimelineView(.animation(paused: still)) { time in
+            Text(text).foregroundStyle(light(at: time.date))
+        }
+    }
+
+    private func light(at date: Date) -> LinearGradient {
+        let x: Double = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.8) / 1.8 * 1.6 - 0.3
+        let dim = Color.white.opacity(still ? 1 : 0.62)
+        let stops: [Gradient.Stop] = [.init(color: dim, location: x - 0.25), .init(color: .white, location: x), .init(color: dim, location: x + 0.25)]
+        return LinearGradient(stops: stops, startPoint: .leading, endPoint: .trailing)
+    }
+}
+
+let appName = Bundle.main.infoDictionary?["CFBundleName"] as? String ?? "App"
 
 enum Brand {
     static let voice = Color(red: 1.0, green: 0.62, blue: 0.26)

@@ -13,7 +13,7 @@ import ServiceManagement
     private let hud = Hud()
     private let welcome = Welcome()
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-    private lazy var key = OptionKey { [weak self] in self?.keyChanged($0) }
+    private lazy var key = TalkKey { [weak self] in self?.keyChanged($0) }
     private var state = State.idle
     private var recording = 0
     private var pressed = Date.distantPast
@@ -31,10 +31,13 @@ import ServiceManagement
         item.menu = menu
         icon("waveform")
         recorder.level = { [weak self] level in DispatchQueue.main.async { MainActor.assumeIsolated { self?.hud.level = level } } }
-        key.start()
+        Settings.shared.apply = { [weak self] in self?.key.use($0) ?? false }
+        _ = key.use(Settings.shared.shortcut)
         if !UserDefaults.standard.bool(forKey: "welcomed") {
             UserDefaults.standard.set(true, forKey: "welcomed")
             welcome.show()
+        } else {
+            hud.show(.ready)
         }
     }
 
@@ -43,7 +46,7 @@ import ServiceManagement
         return false
     }
 
-    private func keyChanged(_ event: OptionKey.Event) {
+    private func keyChanged(_ event: TalkKey.Event) {
         switch event {
         case .down: if state == .recording { end() } else { begin() }
         case .up:
@@ -127,13 +130,13 @@ import ServiceManagement
             row.representedObject = value
             menu.addItem(row)
         }
-        add("Tap right ⌥, speak, tap again", nil)
+        add("Tap \(Settings.shared.shortcut.label), speak, tap again", nil)
         menu.addItem(.separator())
         for one in Speech.languages { add(one.name, #selector(choose), on: one.code == language.code, value: one.code) }
         menu.addItem(.separator())
         add("Copy last text", last.isEmpty ? nil : #selector(copyLast))
         add("Start at login", #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled)
-        add("Permissions and help…", #selector(showWelcome))
+        add("Key, permissions and help…", #selector(showWelcome))
         menu.addItem(.separator())
         add("Quit \(appName) \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")", #selector(quit))
     }

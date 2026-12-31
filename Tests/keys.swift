@@ -6,7 +6,7 @@ import AppKit
     var seen: [String] = []
     let window = NSWindow(contentRect: NSRect(x: 200, y: 200, width: 700, height: 200), styleMask: [.titled], backing: .buffered, defer: false)
     let field = NSTextView(frame: NSRect(x: 0, y: 0, width: 700, height: 200))
-    lazy var key = OptionKey { [weak self] in self?.seen.append("\($0)") }
+    lazy var key = TalkKey { [weak self] in self?.seen.append("\($0)") }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         field.isAutomaticQuoteSubstitutionEnabled = false
@@ -14,9 +14,10 @@ import AppKit
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         window.makeFirstResponder(field)
-        key.start()
+        _ = key.use(.standard)
+        after(5) { self.seen.append("|"); _ = self.key.use(Shortcut.pressed(49, [.control, .option], " ")) }
         print("typing allowed: \(Typing.allowed)")
-        after(6) {   // meanwhile press.swift holds the key twice, the second time with another key
+        after(8) {   // meanwhile press.swift uses the keyboard
             print("keys: \(self.seen.joined(separator: " "))")
             self.field.string = ""
             if Typing.allowed { DispatchQueue.global().async { Typing.write(Self.words) } }

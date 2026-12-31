@@ -12,8 +12,10 @@ import SwiftUI
             window.titleVisibility = .hidden
             window.titlebarAppearsTransparent = true
             window.isReleasedWhenClosed = false
-            window.contentView = NSHostingView(rootView: WelcomeView { [weak window] in window?.close() })
-            window.setContentSize(NSSize(width: 500, height: window.contentView!.fittingSize.height - 28))   // the title bar lies over the content
+            let content = NSHostingView(rootView: WelcomeView { [weak window] in window?.close() })
+            content.safeAreaRegions = []   // the title bar lies over the content
+            window.contentView = content
+            window.setContentSize(content.fittingSize)
             window.center()
             self.window = window
         }
@@ -22,13 +24,12 @@ import SwiftUI
     }
 }
 
-let appName = Bundle.main.infoDictionary?["CFBundleName"] as? String ?? "App"
-
 private struct WelcomeView: View {
     let done: () -> Void
     @State private var microphone = AVCaptureDevice.authorizationStatus(for: .audio)
     @State private var typing = Typing.allowed
     @State private var trial = ""
+    @ObservedObject private var settings = Settings.shared
     private let clock = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -36,16 +37,20 @@ private struct WelcomeView: View {
             HStack(spacing: 14) {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 64, height: 64)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Tap right ⌥, speak, tap again").font(.system(size: 21, weight: .semibold))
+                    Text("Tap \(settings.shortcut.label), speak, tap again").font(.system(size: 21, weight: .semibold))
                     Text("Your words appear where the cursor is.").foregroundStyle(.secondary)
                 }
             }
             VStack(alignment: .leading, spacing: 9) {
                 fact("wifi.slash", "No internet. macOS itself blocks this app from going online.")
-                fact("keyboard", "It does not read what you type, only whether the right ⌥ key is down.")
+                fact("keyboard", "It does not read what you type. It only learns when your key is pressed.")
                 fact("trash", "Sound is turned into text on this Mac and forgotten. Nothing is saved.")
             }
             VStack(spacing: 0) {
+                row("Your key", settings.problem.isEmpty ? "Any key you like: one on its own, such as right ⌥, or several, such as ⌃⌥Space." : settings.problem) {
+                    Button(settings.choosing ? "Press a key…" : settings.shortcut.label) { settings.choose() }
+                }
+                Divider()
                 permission("Microphone", "Listens only between the two taps.", allowed: microphone == .authorized) {
                     if microphone == .notDetermined { AVCaptureDevice.requestAccess(for: .audio) { _ in } } else { open("Privacy_Microphone") }
                 }
@@ -58,7 +63,7 @@ private struct WelcomeView: View {
             .background(RoundedRectangle(cornerRadius: 10).fill(.quaternary.opacity(0.5)))
             VStack(alignment: .leading, spacing: 6) {
                 Text("Try it here").font(.headline)
-                TextField("Click here, tap right ⌥ and say something", text: $trial, axis: .vertical)
+                TextField("Click here, tap \(settings.shortcut.label) and say something", text: $trial, axis: .vertical)
                     .textFieldStyle(.roundedBorder).lineLimit(2...4)
             }
             HStack {
@@ -69,7 +74,6 @@ private struct WelcomeView: View {
         }
         .padding(EdgeInsets(top: 44, leading: 30, bottom: 24, trailing: 30))
         .frame(width: 500)
-        .ignoresSafeArea()
         .onReceive(clock) { _ in
             microphone = AVCaptureDevice.authorizationStatus(for: .audio)
             typing = Typing.allowed
@@ -81,13 +85,19 @@ private struct WelcomeView: View {
     }
 
     private func permission(_ name: String, _ why: String, allowed: Bool, ask: @escaping () -> Void) -> some View {
+        row(name, why) {
+            if allowed { Label("Allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green) } else { Button("Allow…", action: ask) }
+        }
+    }
+
+    private func row(_ name: String, _ why: String, @ViewBuilder control: () -> some View) -> some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(name).fontWeight(.medium)
                 Text(why).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             Spacer()
-            if allowed { Label("Allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green) } else { Button("Allow…", action: ask) }
+            control()
         }
         .padding(12)
     }
