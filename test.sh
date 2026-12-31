@@ -26,10 +26,10 @@ answer=$("$t/sandbox.app/Contents/MacOS/sandbox"); echo "   signed like the app:
 
 echo "3. Speech"
 compile -parse-as-library -import-objc-header "$engine/include/tinyasr.h" Sources/Speech.swift Tests/listen.swift "$engine/target/release/libtinyasr.a" -o "$t/listen"
-say -o "$t/en.wav" --data-format=LEI16@16000 "The meeting starts tomorrow morning, please send the report before lunch."
+say -o "$t/en.wav" --data-format=LEI16@16000 "The login page crashes when the password is empty. Find the bug, fix it, and add a test."
 models="build/$NAME.app/Contents/Resources/models"
 heard=$("$t/listen" "$models/silero_vad.onnx" "$models/en-ru-uk.tzf" "$t/en.wav" en); echo "   heard: $heard"
-right=0; for word in meeting starts tomorrow morning please send report before lunch; do if grep -qi "$word" <<<"$heard"; then right=$((right + 1)); fi; done
+right=0; for word in login page crashes password empty find bug fix test; do if grep -qi "$word" <<<"$heard"; then right=$((right + 1)); fi; done
 [ "$right" -ge 8 ] || fail "only $right of 9 words"
 
 echo "4. Adding a language to the app itself (a copy with its own settings)"

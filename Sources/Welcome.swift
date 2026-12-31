@@ -74,15 +74,15 @@ private struct WelcomeView: View {
 
     @ViewBuilder private var ready: some View {
         Keys(shortcut: settings.shortcut)
-        title("Press \(settings.shortcut.label)", heard.text.isEmpty ? "Talk. Press it again." : heard.text)
+        title(settings.choosing ? "Press your new key" : "Press \(settings.shortcut.label)",
+              !settings.problem.isEmpty ? settings.problem : settings.choosing ? "For example, Command on the right." : heard.text.isEmpty ? "Talk. Press it again." : heard.text)
         Spacer()
         HStack(alignment: .bottom, spacing: 16) {
-            choice("Key") { Button(settings.choosing ? "Press any key…" : settings.shortcut.label) { settings.choose() } }
+            choice("Key") { Button(settings.choosing ? "Cancel" : settings.shortcut.label) { settings.choose() } }
             choice("Language") { languageMenu }
             Spacer()
             Button("Done", action: done).keyboardShortcut(.defaultAction).controlSize(.large)
         }
-        if !settings.problem.isEmpty { Text(settings.problem).font(.callout).foregroundStyle(.secondary).padding(.top, 14) }
     }
 
     // MARK: parts
@@ -126,7 +126,7 @@ private struct Keys: View {
     var body: some View {
         HStack(spacing: 5) {
             if shortcut.modifiers == 0, Self.row.contains(where: { $0.code == shortcut.code }) {
-                ForEach(Self.row, id: \.code) { key in cap(key.symbol, key.name, key.width, lit: key.code == shortcut.code) }
+                ForEach(Self.row.filter { $0.code != 63 || !Shortcut.fnIsTaken }, id: \.code) { key in cap(key.symbol, key.name, key.width, lit: key.code == shortcut.code) }
             } else {
                 Text(shortcut.label).font(.system(size: 22, weight: .medium)).foregroundStyle(.black.opacity(0.8)).padding(.horizontal, 22).frame(height: 52)
                     .background(RoundedRectangle(cornerRadius: 9).fill(Brand.voice))

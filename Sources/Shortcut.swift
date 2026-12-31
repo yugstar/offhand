@@ -15,6 +15,9 @@ struct Shortcut: Equatable {
         62: ("right Control ⌃", 0x40000, 0x01), 59: ("left Control ⌃", 0x40000, 0x2000), 60: ("right Shift ⇧", 0x20000, 0x02), 56: ("left Shift ⇧", 0x20000, 0x04), 63: ("fn", 0x800000, 0)]
     static let allFlags: UInt64 = 0x9E0000   // Shift, Control, Option, Command and fn
 
+    /// macOS opens emoji, dictation or another keyboard with fn, unless the user set "Press fn key to" to "Do Nothing".
+    static var fnIsTaken: Bool { CFPreferencesCopyAppValue("AppleFnUsageType" as CFString, "com.apple.HIToolbox" as CFString) as? Int != 0 }
+
     private static let names: [Int: String] = [kVK_Space: "Space", kVK_Return: "↩", kVK_Tab: "⇥", kVK_Delete: "⌫", kVK_ForwardDelete: "⌦", kVK_Home: "↖", kVK_End: "↘",
         kVK_PageUp: "⇞", kVK_PageDown: "⇟", kVK_LeftArrow: "←", kVK_RightArrow: "→", kVK_UpArrow: "↑", kVK_DownArrow: "↓",
         kVK_F1: "F1", kVK_F2: "F2", kVK_F3: "F3", kVK_F4: "F4", kVK_F5: "F5", kVK_F6: "F6", kVK_F7: "F7", kVK_F8: "F8", kVK_F9: "F9", kVK_F10: "F10",
@@ -41,7 +44,7 @@ struct Shortcut: Equatable {
 
     private init() {
         let saved = UserDefaults.standard.array(forKey: "shortcut") ?? []
-        if saved.count == 3, let code = saved[0] as? Int, let modifiers = saved[1] as? Int, let label = saved[2] as? String {
+        if saved.count == 3, let code = saved[0] as? Int, let modifiers = saved[1] as? Int, let label = saved[2] as? String, code != kVK_Function || !Shortcut.fnIsTaken {
             let alone = modifiers == 0 ? Shortcut.alone[UInt16(code)]?.label : nil
             shortcut = Shortcut(code: UInt16(code), modifiers: UInt32(modifiers), label: alone ?? label)
         } else { shortcut = .standard }
@@ -65,17 +68,17 @@ struct Shortcut: Equatable {
             let down = UInt64(event.modifierFlags.rawValue) & Shortcut.allFlags != 0
             if down { lone = lone == nil ? event.keyCode : UInt16.max } else if let code = lone {
                 lone = nil
-                if let key = Shortcut.alone[code] { set(Shortcut(code: code, modifiers: 0, label: key.label)) }
+                if code == kVK_Function, Shortcut.fnIsTaken { problem = "macOS already uses fn. Press another key." } else if let key = Shortcut.alone[code] { set(Shortcut(code: code, modifiers: 0, label: key.label)) }
             }
         } else if event.keyCode == kVK_Escape { stop() } else if let new = Shortcut.pressed(event.keyCode, event.modifierFlags, event.charactersIgnoringModifiers ?? "") { set(new) } else {
-            lone = UInt16.max
-            problem = "Add ⌃, ⌥ or ⌘, or use an F key"
+            if lone != nil { lone = UInt16.max }
+            problem = "You need that key for typing. Press another one."
         }
     }
 
     private func set(_ new: Shortcut) {
         stop(using: new)
-        guard shortcut == new else { return problem = "\(new.label) is used by another app" }
+        guard shortcut == new else { return problem = "Another app uses \(new.label). Choose another key." }
         UserDefaults.standard.set([Int(new.code), Int(new.modifiers), new.label], forKey: "shortcut")
     }
 
