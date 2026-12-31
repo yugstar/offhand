@@ -15,8 +15,9 @@ Speech recognition is [TinyASR](https://github.com/dkaraush/tinyasr), a tiny off
 You need a Mac with Apple silicon (M1 or later) and macOS 14 or later.
 
 1. Download `Offhand.zip` from [Releases](../../releases/latest), open it, and drag **Offhand** to Applications.
-2. Open it. macOS will say it cannot check the app: it is not notarized, because that needs a paid Apple account. If you [trust it](#can-you-trust-it), go to **System Settings, Privacy & Security**, scroll down and choose **Open Anyway**. If you would rather not, [build it yourself](#build-it-yourself).
-3. A window asks for two permissions, one at a time, and then shows the key to press.
+2. Open it. macOS says **"Offhand" Not Opened**, because the app is not registered with Apple, which costs $99 a year. Click **Done**, not Move to Trash.
+3. If you [trust it](#can-you-trust-it), go to **System Settings, Privacy & Security**, scroll down to Security and click **Open Anyway**. You do this once. If you would rather not, [build it yourself](#build-it-yourself).
+4. A window asks for two permissions, one at a time, and then shows the key to press.
 
 <p align="center"><img src="docs/window.png" width="440" alt="The window: the key to press is lit on a drawn keyboard"></p>
 
