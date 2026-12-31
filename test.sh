@@ -34,6 +34,9 @@ right=0; for word in login page crashes password empty find bug fix test; do if 
 say -v Samantha -o "$t/pause.wav" --data-format=LEI16@16000 "[[slnc 300]] If the test fails [[slnc 1200]] run it again and send me the log. [[slnc 300]]"
 heard=$("$t/listen" "$models/silero_vad.onnx" "$models/en-ru-uk.tzf" "$t/pause.wav" en); echo "   with a pause: $heard"
 grep -qi "test fails,\? run it again" <<<"$heard" || fail "a pause ended the sentence"
+say -v Samantha -o "$t/words.wav" --data-format=LEI16@16000 "[[slnc 300]] MeghLayer stores the state in Postgres and Redis. [[slnc 300]]"
+heard=$("$t/listen" "$models/silero_vad.onnx" "$models/en-ru-uk.tzf" "$t/words.wav" en MeghLayer Redis); echo "   with own words: $heard"
+for word in MeghLayer Redis; do grep -q "$word" <<<"$heard" || fail "$word"; done
 
 echo "4. Adding a language to the app itself (a copy with its own settings)"
 ./packs.sh Hindi Urdu

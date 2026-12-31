@@ -33,7 +33,8 @@ Accessibility is a strong permission: macOS would let an app that has it do much
 - **Press the Option key on the right of the space bar**, speak, **press it again**. Or hold it while you speak and let go.
 - Prefer another key? Click it in the window and press another one: right Command, F5, or several together such as ⌃⌥Space. For fn, first set **Press fn key to** to **Do Nothing** in System Settings, Keyboard.
 - Works in any app where you can type: your editor, a chat, the terminal, or an AI agent that you would rather talk to.
-- The menu bar icon has your languages, the last text, and "Start at login".
+- Names and terms it gets wrong, such as kubectl or a colleague's name: add them under **My words** in the menu bar icon, one per line. Up to about 30 help it hear better.
+- The menu bar icon also has your languages, the last text, "Start at login" and "Check for updates", which opens your browser.
 
 ## Languages
 
@@ -56,7 +57,7 @@ You give this app your microphone, so do not take its word for anything. Here is
 | Does my voice leave my Mac? | No. The app works without internet and has no permission to use it. | `codesign -d --entitlements - /Applications/Offhand.app` lists two entries: the sandbox and the microphone. There is no network entry. |
 | When does it listen? | Only when you press your key, until you press it again. macOS shows its orange microphone dot meanwhile. | [`App.swift`](Sources/App.swift), [`Recorder.swift`](Sources/Recorder.swift) |
 | Does it read what I type? | No. It notices your chosen key, and that some other key was pressed, but not which one. | [`TalkKey.swift`](Sources/TalkKey.swift), under 80 lines |
-| What does it save? | Your key, your languages and the language files you add. Sound is dropped once it is text. The last text stays in memory until you quit. | Look in `~/Library/Containers/io.github.yugstar.offhand` |
+| What does it save? | Your key, your words, your languages and the language files you add. Sound is dropped once it is text. The last text stays in memory until you quit. | Look in `~/Library/Containers/io.github.yugstar.offhand` |
 | Can it read my files? | No. The sandbox gives it a folder of its own, and it can read a language file that you open with it. | The same `codesign` command |
 | Was the download built from this code? | Yes, by GitHub, with a signed record. | `gh attestation verify Offhand.zip --repo yugstar/offhand` |
 | What does it cost? | Nothing. No account, no trial, no ads, no analytics. | [Apache 2.0](LICENSE) |
