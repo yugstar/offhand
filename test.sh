@@ -33,19 +33,22 @@ right=0; for word in login page crashes password empty find bug fix test; do if 
 [ "$right" -ge 8 ] || fail "only $right of 9 words"
 
 echo "4. Adding a language to the app itself (a copy with its own settings)"
-./packs.sh hi-mr-ur
+./packs.sh Hindi Urdu
 cp -R "build/$NAME.app" "$t/$NAME.app"; copy="$PWD/$t/$NAME.app"; id=io.github.yugstar.offhand.test.app
 plutil -replace CFBundleIdentifier -string $id "$copy/Contents/Info.plist"
 codesign --force --options runtime --entitlements App.entitlements --sign - "$copy" 2>/dev/null
 data="$HOME/Library/Containers/$id/Data/Library"; added="$data/Application Support/Languages/hi-mr-ur.tzf"
 rm -f "$HOME/Library/Containers/io.github.yugstar.offhand.test.app/Data/Library/Application Support/Languages/hi-mr-ur.tzf"
-head -c 1000000 build/packs/hi-mr-ur.offhand > "$t/broken.offhand"
+head -c 1000000 build/packs/Hindi.offhand > "$t/broken.offhand"
 open -a "$copy" "$t/broken.offhand"; sleep 6
 [ ! -e "$data/Application Support/Languages" ] || [ -z "$(ls "$data/Application Support/Languages")" ] || fail "a broken file was added"
-open -a "$copy" build/packs/hi-mr-ur.offhand; sleep 6
+chosen() { defaults read "$data/Preferences/$id" language; }
+open -a "$copy" build/packs/Hindi.offhand; sleep 6
+cmp "$added" build/packs/Hindi.offhand || fail "the language was not added"
+[ "$(chosen)" = hi ] || fail "Hindi was not chosen"
+open -a "$copy" build/packs/Urdu.offhand; sleep 6   # the same model under another name
+[ "$(chosen)" = ur ] || fail "Urdu was not chosen"
 pkill -f "$copy" || fail "the app is not running"
-cmp "$added" build/packs/hi-mr-ur.offhand || fail "the language was not added"
-[ "$(defaults read "$data/Preferences/$id" language)" = hi ] || fail "the language was not chosen"
 echo "   a broken file is refused, a good one is added and chosen"
 
 if [ "${1:-}" = "--keys" ]; then   # takes the keyboard for 10 seconds; the terminal needs Accessibility

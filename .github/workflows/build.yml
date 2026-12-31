@@ -23,6 +23,11 @@ jobs:
           echo "NAME=$NAME" >> "$GITHUB_ENV"
           ditto -c -k --norsrc --keepParent "build/$NAME.app" "$NAME.zip"
           shasum -a 256 "$NAME.zip" | tee "$NAME.zip.sha256"
+      - uses: actions/upload-artifact@v4   # to try a change before it is merged
+        with:
+          name: ${{ env.NAME }}
+          path: ${{ env.NAME }}.zip
+          retention-days: 14
       - if: startsWith(github.ref, 'refs/tags/v')
         uses: actions/attest-build-provenance@v2
         with:

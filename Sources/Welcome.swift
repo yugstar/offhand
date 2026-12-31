@@ -12,7 +12,7 @@ import SwiftUI
             window.titleVisibility = .hidden
             window.titlebarAppearsTransparent = true
             window.isReleasedWhenClosed = false
-            let content = NSHostingView(rootView: WelcomeView { [weak window] in window?.close() })
+            let content = NSHostingView(rootView: WelcomeView(front: { [weak self] in self?.show() }) { [weak window] in window?.close() })
             content.safeAreaRegions = []   // the title bar lies over the content
             window.contentView = content
             window.setContentSize(content.fittingSize)
@@ -21,6 +21,7 @@ import SwiftUI
         }
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
+        window?.orderFrontRegardless()   // macOS may refuse to activate the app just after one of its own questions
     }
 }
 
@@ -31,6 +32,7 @@ import SwiftUI
 }
 
 private struct WelcomeView: View {
+    let front: () -> Void
     let done: () -> Void
     @State private var microphone = AVCaptureDevice.authorizationStatus(for: .audio)
     @State private var typing = Typing.allowed
@@ -59,7 +61,7 @@ private struct WelcomeView: View {
         title("Speak. It types.", "Your voice stays on this Mac.")
         Spacer()
         main("Allow microphone") {
-            if microphone == .notDetermined { AVCaptureDevice.requestAccess(for: .audio) { _ in } } else {
+            if microphone == .notDetermined { AVCaptureDevice.requestAccess(for: .audio) { _ in DispatchQueue.main.async { front() } } } else {
                 NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")!)
             }
         }

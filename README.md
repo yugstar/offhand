@@ -39,7 +39,7 @@ Accessibility is a strong permission: macOS would let an app that has it do much
 English is in the app. Add only the ones you speak, so that the app stays small:
 
 1. In the menu bar icon or the window, choose **Add a language** and pick one.
-2. Your browser downloads one file of about 40 MB, because the app cannot go online.
+2. Your browser downloads one file, such as `Hindi.offhand`, about 40 MB. The app cannot download it, because it cannot go online.
 3. Open that file. The language is ready and chosen.
 
 The app takes a file only if it is, to the byte, one it knows ([`languages.tsv`](languages.tsv)). There are over 70 languages, among them Hindi, Marathi, Urdu, Bengali, Tamil, Telugu, Kannada, Malayalam, Gujarati, Punjabi, Odia, Assamese, Spanish, French, German, Portuguese, Italian, Russian, Arabic, Chinese, Japanese and Korean.
