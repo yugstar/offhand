@@ -41,7 +41,7 @@ import Carbon.HIToolbox
             count = now
             if alone { changed(.down) }
         } else if held && (now != count || !alone) {   // with another key or a click it is a shortcut, not speech
-            if down { changed(.cancelled) }
+            changed(.cancelled)   // also when both keys are up again before this look, or it would go on listening
             count = now
         } else if held && !down {
             changed(.up)
