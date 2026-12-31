@@ -1,7 +1,11 @@
 import AppKit
 import CryptoKit
 
-struct Language: Hashable { let code, name, pack: String }
+struct Language: Hashable {
+    let code, name, pack: String
+    /// The name of its download, the same as packs.sh gives it: "Chinese (Simplified)" is Chinese-Simplified.offhand.
+    var file: String { name.folding(options: .diacriticInsensitive, locale: nil).replacingOccurrences(of: " (", with: "-").replacingOccurrences(of: ")", with: "") }
+}
 
 /// The languages the user added. English is in the app; any other is a pack: a file the browser downloads, because this app cannot, and the user opens.
 @MainActor final class Languages: ObservableObject {
@@ -12,7 +16,6 @@ struct Language: Hashable { let code, name, pack: String }
     @Published private(set) var added: [Language] = []
     @Published private(set) var current: Language
     private var hashes: [String: String] = [:]   // SHA-256 of a pack: its name
-    private var wanted: Language?
     private let inApp = Bundle.main.resourceURL!.appendingPathComponent("models")
     private let own = URL.applicationSupportDirectory.appendingPathComponent("Languages")
 
@@ -48,7 +51,8 @@ struct Language: Hashable { let code, name, pack: String }
             try FileManager.default.createDirectory(at: own, withIntermediateDirectories: true)
             try data.write(to: own.appendingPathComponent(pack + ".tzf"), options: .atomic)
         } catch { return error.localizedDescription }
-        choose(wanted?.pack == pack ? wanted! : all.first { $0.pack == pack && pack.hasPrefix($0.code) } ?? all.first { $0.pack == pack }!)
+        let inside = all.filter { $0.pack == pack }   // one model often knows several languages
+        choose(inside.first { url.lastPathComponent.hasPrefix($0.file) } ?? inside[0])
         return "\(current.name) is ready"
     }
 
@@ -57,13 +61,12 @@ struct Language: Hashable { let code, name, pack: String }
     }
 
     private func offer(_ language: Language) {
-        wanted = language
         let alert = NSAlert()
         alert.messageText = "Add \(language.name)?"
-        alert.informativeText = "It is a separate file of about 40 MB, so that the app stays small. Your browser downloads it, because \(appName) cannot go online.\n\nWhen it is there, open the file “\(language.pack).offhand” and \(language.name) is ready."
+        alert.informativeText = "Your browser downloads one file, about 40 MB. Open it, and \(language.name) is ready."
         alert.addButton(withTitle: "Download")
         alert.addButton(withTitle: "Cancel")
         NSApp.activate(ignoringOtherApps: true)
-        if alert.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(Self.packs.appendingPathComponent(language.pack + ".offhand")) }
+        if alert.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(Self.packs.appendingPathComponent(language.file + ".offhand")) }
     }
 }
