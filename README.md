@@ -1,34 +1,89 @@
-# Earshot
+<p align="center"><img src="docs/icon.png" width="112" alt=""></p>
+<h1 align="center">Offhand</h1>
+<p align="center"><b>Tap a key, speak, tap again. Your words appear where the cursor is.</b><br>
+A small dictation app for the Mac that cannot go online, because macOS does not let it.</p>
+<p align="center"><img src="docs/listening.png" width="720" alt="A note being dictated, with a small Listening pill at the bottom of the screen"></p>
 
-A small voice-to-text app for the Mac menu bar. Hold the **right Option key**, speak, let go: the text appears at the cursor.
+## Before you install it
 
-- Everything happens on your Mac. The app makes no network connection and never saves the sound.
-- It listens only for modifier keys (Option, Shift...), not for what you type. See `listen()` in `Sources/App.swift`.
-- The speech model is loaded while you speak and leaves the memory a minute later.
-- English and Hindi, one at a time: choose in the menu.
+You are about to give an app from the internet your microphone. These are the questions to ask, and how to check each answer yourself.
 
-Speech recognition by [TinyASR](https://github.com/dkaraush/tinyasr).
+| You may ask | The answer | Check it |
+|---|---|---|
+| Does my voice leave my Mac? | No. The app has no right to use the network, so macOS refuses every connection. | `codesign -d --entitlements - /Applications/Offhand.app` lists two entries: the sandbox and the microphone. There is no network entry. |
+| When does it listen? | From one tap of the right ⌥ key to the next. macOS shows its orange microphone dot meanwhile. | [`App.swift`](Sources/App.swift), [`Recorder.swift`](Sources/Recorder.swift) |
+| Does it read what I type? | No. It asks macOS whether ⌥ is down and how many keys were pressed, never which ones. | [`OptionKey.swift`](Sources/OptionKey.swift), under 50 lines |
+| What does it save? | Your language choice. Sound is dropped once it is text. The last text stays in memory until you quit. | Look in `~/Library/Containers/io.github.yugstar.offhand` |
+| Can it read my files? | No. The sandbox gives it a folder of its own. | The same `codesign` command |
+| Was the download built from this code? | Yes, by GitHub, with a signed record. | `gh attestation verify Offhand.zip --repo yugstar/offhand` |
+| What does it cost? | Nothing. No account, no trial, no ads, no analytics. | [Apache 2.0](LICENSE) |
 
-## Build
+[`test.sh`](test.sh) tries to go online with the app's own rights and fails the build unless macOS refuses.
 
-You need a Mac with Apple silicon, macOS 14 or later, Apple's Command Line Tools (`xcode-select --install`) and [Rust](https://rustup.rs).
+<p align="center"><img src="docs/how.svg" width="720" alt="Your voice goes from the microphone to the speech model to your cursor, all on your Mac. The way to the internet is blocked by macOS."></p>
 
-```sh
-./build.sh
-./test.sh                               # optional: the Mac speaks a sentence, the app writes it down
-cp -R build/Earshot.app /Applications/
-open /Applications/Earshot.app
-```
+## Install
 
-On the first start allow the **microphone** and **Accessibility** (for the key and for pasting). After a new build macOS asks for
-Accessibility again: remove the old Earshot from that list and add the new one.
+You need a Mac with Apple silicon (M1 or later) and macOS 14 or later.
 
-## Limits
+1. Download `Offhand.zip` from [Releases](../../releases/latest), open it, and drag **Offhand** to Applications.
+2. Open it. macOS will say it cannot check the app: it is not notarized, because that needs a paid Apple account. If you trust it after the table above, go to **System Settings, Privacy & Security**, scroll down and choose **Open Anyway**. If you would rather not, [build it yourself](#build-it-yourself).
+3. A window explains the two permissions and lets you try it.
+
+<p align="center"><img src="docs/window.png" width="440" alt="The first window, with what the app can do and its two permissions"></p>
+
+| Permission | Why | Without it |
+|---|---|---|
+| Microphone | To hear you | It cannot work |
+| Accessibility (optional) | To write the words at your cursor | They go to the clipboard and you press ⌘V |
+
+Accessibility is a strong permission: macOS would let an app that has it do much more than write. This one only writes, in [`Typing.swift`](Sources/Typing.swift). If you do not want to rely on that, leave it off.
+
+## Use
+
+- **Tap right ⌥**, speak, **tap it again**. Or hold it while you speak and let go.
+- Works in any app where you can type.
+- The menu bar icon has the language (English or Hindi), the last text, and "Start at login".
+
+## What it needs
+
+| | |
+|---|---|
+| Size | 82 MB, with both languages |
+| Memory while idle | about 9 MB |
+| Memory while writing | about 90 MB, given back a minute later |
+| Time for a 4-second sentence | about 0.2 seconds |
+
+Measured on GitHub's Apple silicon Mac with macOS 15.
+
+## What it cannot do
 
 - One language at a time. A sentence that mixes Hindi and English comes out worse.
-- At most 5 minutes per recording.
-- The text is pasted with Command-V, so an app that blocks pasting gets nothing. Use "Copy last text" in the menu.
+- It writes when you finish, not while you speak.
+- One recording is at most 5 minutes.
+- No Intel Macs.
 
-## License
+The speech model makes mistakes: its makers [measured](https://huggingface.co/TelegramMessenger/TinyASR) about 8 wrong words in 100 for English and 10 for Hindi on the FLEURS test.
 
-Apache 2.0. See `NOTICE` for the parts made by others.
+## Build it yourself
+
+You need Apple's Command Line Tools (`xcode-select --install`) and [Rust](https://rustup.rs).
+
+```sh
+git clone https://github.com/yugstar/offhand && cd offhand
+./build.sh
+./test.sh                                 # speaks a sentence, checks the text and that the network is refused
+cp -R build/Offhand.app /Applications/
+```
+
+## Remove it
+
+Quit it from the menu bar, move it from Applications to the Trash, and delete `~/Library/Containers/io.github.yugstar.offhand`. Nothing else was put on your Mac.
+
+## Found a problem?
+
+Open an [issue](../../issues). For a security problem use **Report a vulnerability** on the [Security](../../security) page, so that it can be fixed before it is public.
+
+## Thanks
+
+Speech recognition is [TinyASR](https://github.com/dkaraush/tinyasr) by Dmytro Karaush and Telegram (Apache 2.0), with [Silero VAD](https://github.com/snakers4/silero-vad) (MIT). See [NOTICE](NOTICE).

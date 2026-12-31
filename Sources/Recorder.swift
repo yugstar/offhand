@@ -4,6 +4,7 @@ import AVFoundation
 final class Recorder: @unchecked Sendable {
     static let rate = 16_000.0
     private static let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: rate, channels: 1, interleaved: false)!
+    var level: ((Float) -> Void)?   // how loud it is, 0 to 1, called on the audio thread
     private var engine: AVAudioEngine?
     private let lock = NSLock()
     private var samples: [Float] = []
@@ -46,6 +47,9 @@ final class Recorder: @unchecked Sendable {
             return given ? nil : buffer
         }
         guard let data = out.floatChannelData?[0] else { return }
-        lock.withLock { samples += UnsafeBufferPointer(start: data, count: Int(out.frameLength)) }
+        let sound = UnsafeBufferPointer(start: data, count: Int(out.frameLength))
+        lock.withLock { samples += sound }
+        let power = sound.reduce(0) { $0 + $1 * $1 } / Float(max(1, sound.count))
+        level?(min(1, max(0, (10 * log10(power + 1e-9) + 55) / 40)))   // -55 dB is a quiet room, -15 dB a close voice
     }
 }

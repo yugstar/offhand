@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 250" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-label="Your voice goes from the microphone to the speech model to your cursor, all on your Mac. The way to the internet is blocked by macOS.">
+  <rect width="860" height="250" rx="16" fill="#10151f"/>
+  <rect x="24" y="24" width="610" height="202" rx="14" fill="#1a2130" stroke="#39445a"/>
+  <text x="46" y="56" fill="#9fb0c8" font-size="15">Your Mac</text>
+  <g fill="#0f1420" stroke="#ff9e42" stroke-width="1.5">
+    <rect x="46" y="86" width="150" height="88" rx="10"/><rect x="254" y="86" width="150" height="88" rx="10"/><rect x="462" y="86" width="150" height="88" rx="10"/>
+  </g>
+  <g fill="#f5f7fa" font-size="17" font-weight="600" text-anchor="middle"><text x="121" y="125">Microphone</text><text x="329" y="125">Speech model</text><text x="537" y="125">Your cursor</text></g>
+  <g fill="#9fb0c8" font-size="13" text-anchor="middle"><text x="121" y="149">between two taps</text><text x="329" y="149">inside the app</text><text x="537" y="149">the words appear</text></g>
+  <g stroke="#ff9e42" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M204 130h40m-9-8 9 8-9 8"/><path d="M412 130h40m-9-8 9 8-9 8"/></g>
+  <path d="M642 130h62" stroke="#ff6b6b" stroke-width="2.5" stroke-dasharray="7 6"/>
+  <path d="m662 118 24 24m0-24-24 24" stroke="#ff6b6b" stroke-width="3.5" stroke-linecap="round"/>
+  <text x="673" y="178" fill="#ff8c8c" font-size="13" text-anchor="middle">blocked</text><text x="673" y="195" fill="#ff8c8c" font-size="13" text-anchor="middle">by macOS</text>
+  <rect x="712" y="86" width="124" height="88" rx="10" fill="none" stroke="#4a5670" stroke-dasharray="5 5"/>
+  <text x="774" y="135" fill="#7d8ca6" font-size="17" text-anchor="middle">Internet</text>
+</svg>
