@@ -5,7 +5,7 @@ Offline dictation for the Mac, built on <a href="https://github.com/dkaraush/tin
 <p align="center"><img src="docs/listening.png" width="720" alt="Telling a coding agent what to fix by voice, with a small Listening pill at the bottom of the screen"></p>
 
 - **Private.** Your voice becomes text on your Mac. Nothing is sent, and no recording is kept.
-- **Small.** A 41 MB app that uses about 13 MB of memory until you speak.
+- **Small.** A 41 MB app that uses about 20 MB of memory until you speak.
 - **Free.** No account, no ads, open source.
 
 Speech recognition is [TinyASR](https://github.com/dkaraush/tinyasr), a tiny offline model that knows over 70 languages. [Check every promise yourself](#can-you-trust-it).
@@ -69,11 +69,11 @@ You give this app your microphone, so do not take its word for anything. Here is
 | | |
 |---|---|
 | Size | 41 MB, and about 40 MB for each language file you add |
-| Memory while idle | about 13 MB |
-| Memory while writing | about 90 MB, given back a minute later |
+| Memory before you speak | about 20 MB |
+| Memory while writing | about 100 MB. macOS 15 gets it back a minute later; macOS 26 leaves it to the app until other apps need it |
 | Time for a 4-second sentence | about 0.2 seconds |
 
-Measured on GitHub's Apple silicon Mac with macOS 15.
+Measured on GitHub's Apple silicon Macs with macOS 15 and 26.
 
 ## What it cannot do
 
