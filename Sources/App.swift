@@ -8,7 +8,7 @@ import ServiceManagement
     private static let tap = 0.4   // seconds; a shorter press keeps listening until the next one, a longer one ends with it
     private static let shortest = 0.4, longest = 300.0, tail = 0.25   // seconds; tail: the last syllable, spoken as the key goes up
 
-    private let speech = Speech(folder: Bundle.main.resourceURL!.appendingPathComponent("models"))
+    private let speech = Speech(voice: Bundle.main.resourceURL!.appendingPathComponent("models/silero_vad.onnx"))
     private let recorder = Recorder()
     private let hud = Hud()
     private let welcome = Welcome()
@@ -19,11 +19,6 @@ import ServiceManagement
     private var pressed = Date.distantPast
     private var tapped = false
     private var last = ""
-
-    private var language: Speech.Language {
-        let code = UserDefaults.standard.string(forKey: "language")
-        return Speech.languages.first { $0.code == code } ?? Speech.languages[0]
-    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let menu = NSMenu()
@@ -39,6 +34,18 @@ import ServiceManagement
         } else {
             hud.show(.ready)
         }
+    }
+
+    /// Back from System Settings: open again, with the window, to have the permission.
+    func applicationDidBecomeActive(_ notification: Notification) {
+        guard Typing.asked, !Typing.allowed else { return }
+        UserDefaults.standard.set(false, forKey: "welcomed")
+        Typing.reopen()
+    }
+
+    /// A language file was opened, perhaps before the app had started.
+    func application(_ app: NSApplication, open urls: [URL]) {
+        DispatchQueue.main.async { for url in urls { self.hud.show(.note(Languages.shared.add(url))) } }
     }
 
     func applicationShouldHandleReopen(_ app: NSApplication, hasVisibleWindows: Bool) -> Bool {
@@ -60,7 +67,7 @@ import ServiceManagement
         guard state == .idle else { return }
         guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else { return welcome.show() }
         guard recorder.start() else { return hud.show(.note("No microphone found")) }
-        speech.prepare(language)
+        speech.prepare(Languages.shared.speech)
         state = .recording
         pressed = Date()
         tapped = false
@@ -85,7 +92,7 @@ import ServiceManagement
             let samples = self.recorder.stop()
             guard Double(samples.count) >= Self.shortest * Recorder.rate else { return self.rest() }
             self.hud.show(.writing)
-            self.speech.text(from: samples, in: self.language) { result in
+            self.speech.text(from: samples, in: Languages.shared.speech) { result in
                 DispatchQueue.main.async { MainActor.assumeIsolated { self.finish(result) } }
             }
         }
@@ -101,6 +108,7 @@ import ServiceManagement
             if Typing.allowed { return Typing.write(text + " ") }
             copy(text)
             hud.show(.note("Copied. Press ⌘V to paste"))
+            if Typing.asked { after(2.5) { if self.state == .idle { Typing.reopen() } } }   // it may be allowed by now: the next one is typed
         }
     }
 
@@ -123,16 +131,20 @@ import ServiceManagement
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        func add(_ title: String, _ action: Selector?, on: Bool = false, value: Any? = nil) {
+        @discardableResult func add(_ title: String, _ action: Selector?, on: Bool = false, value: Any? = nil, to submenu: NSMenu? = nil) -> NSMenuItem {
             let row = NSMenuItem(title: title, action: action, keyEquivalent: "")
             row.target = self
             row.state = on ? .on : .off
             row.representedObject = value
-            menu.addItem(row)
+            (submenu ?? menu).addItem(row)
+            return row
         }
         add("Tap \(Settings.shared.shortcut.label), speak, tap again", nil)
         menu.addItem(.separator())
-        for one in Speech.languages { add(one.name, #selector(choose), on: one.code == language.code, value: one.code) }
+        let languages = Languages.shared, others = NSMenu()
+        for one in languages.added { add(one.name, #selector(choose), on: one == languages.current, value: one) }
+        for one in languages.all where !languages.added.contains(one) { add(one.name, #selector(choose), value: one, to: others) }
+        add("Add a language", nil).submenu = others
         menu.addItem(.separator())
         add("Copy last text", last.isEmpty ? nil : #selector(copyLast))
         add("Start at login", #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled)
@@ -142,7 +154,7 @@ import ServiceManagement
     }
 
     @objc private func showWelcome() { welcome.show() }
-    @objc private func choose(_ row: NSMenuItem) { UserDefaults.standard.set(row.representedObject, forKey: "language") }
+    @objc private func choose(_ row: NSMenuItem) { Languages.shared.choose(row.representedObject as! Language) }
     @objc private func copyLast() { copy(last) }
     @objc private func quit() { NSApp.terminate(nil) }
 

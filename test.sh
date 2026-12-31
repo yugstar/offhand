@@ -27,12 +27,29 @@ answer=$("$t/sandbox.app/Contents/MacOS/sandbox"); echo "   signed like the app:
 echo "3. Speech"
 compile -parse-as-library -import-objc-header "$engine/include/tinyasr.h" Sources/Speech.swift Tests/listen.swift "$engine/target/release/libtinyasr.a" -o "$t/listen"
 say -o "$t/en.wav" --data-format=LEI16@16000 "The meeting starts tomorrow morning, please send the report before lunch."
-heard=$("$t/listen" "build/$NAME.app/Contents/Resources/models" "$t/en.wav" en); echo "   heard: $heard"
+models="build/$NAME.app/Contents/Resources/models"
+heard=$("$t/listen" "$models/silero_vad.onnx" "$models/en-ru-uk.tzf" "$t/en.wav" en); echo "   heard: $heard"
 right=0; for word in meeting starts tomorrow morning please send report before lunch; do if grep -qi "$word" <<<"$heard"; then right=$((right + 1)); fi; done
 [ "$right" -ge 8 ] || fail "only $right of 9 words"
 
+echo "4. Adding a language to the app itself (a copy with its own settings)"
+./packs.sh hi-mr-ur
+cp -R "build/$NAME.app" "$t/$NAME.app"; copy="$PWD/$t/$NAME.app"; id=io.github.yugstar.offhand.test.app
+plutil -replace CFBundleIdentifier -string $id "$copy/Contents/Info.plist"
+codesign --force --options runtime --entitlements App.entitlements --sign - "$copy" 2>/dev/null
+data="$HOME/Library/Containers/$id/Data/Library"; added="$data/Application Support/Languages/hi-mr-ur.tzf"
+rm -f "$HOME/Library/Containers/io.github.yugstar.offhand.test.app/Data/Library/Application Support/Languages/hi-mr-ur.tzf"
+head -c 1000000 build/packs/hi-mr-ur.offhand > "$t/broken.offhand"
+open -a "$copy" "$t/broken.offhand"; sleep 6
+[ ! -e "$data/Application Support/Languages" ] || [ -z "$(ls "$data/Application Support/Languages")" ] || fail "a broken file was added"
+open -a "$copy" build/packs/hi-mr-ur.offhand; sleep 6
+pkill -f "$copy" || fail "the app is not running"
+cmp "$added" build/packs/hi-mr-ur.offhand || fail "the language was not added"
+[ "$(defaults read "$data/Preferences/$id" language)" = hi ] || fail "the language was not chosen"
+echo "   a broken file is refused, a good one is added and chosen"
+
 if [ "${1:-}" = "--keys" ]; then   # takes the keyboard for 10 seconds; the terminal needs Accessibility
-    echo "4. Holding the key and typing"
+    echo "5. Holding the key and typing"
     compile Tests/press.swift -o "$t/press"
     compile -parse-as-library Sources/Shortcut.swift Sources/TalkKey.swift Sources/Typing.swift Tests/keys.swift -o "$t/keys"
     signed_app keys

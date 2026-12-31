@@ -13,8 +13,8 @@ You are about to give an app from the internet your microphone. These are the qu
 | Does my voice leave my Mac? | No. The app has no right to use the network, so macOS refuses every connection. | `codesign -d --entitlements - /Applications/Offhand.app` lists two entries: the sandbox and the microphone. There is no network entry. |
 | When does it listen? | From one tap of your key to the next. macOS shows its orange microphone dot meanwhile. | [`App.swift`](Sources/App.swift), [`Recorder.swift`](Sources/Recorder.swift) |
 | Does it read what I type? | No. macOS tells it about your chosen key and how many others were pressed, never which ones. | [`TalkKey.swift`](Sources/TalkKey.swift), under 80 lines |
-| What does it save? | Your language and key. Sound is dropped once it is text. The last text stays in memory until you quit. | Look in `~/Library/Containers/io.github.yugstar.offhand` |
-| Can it read my files? | No. The sandbox gives it a folder of its own. | The same `codesign` command |
+| What does it save? | Your key, your languages and the language files you add. Sound is dropped once it is text. The last text stays in memory until you quit. | Look in `~/Library/Containers/io.github.yugstar.offhand` |
+| Can it read my files? | No. The sandbox gives it a folder of its own, and it can read a language file that you open with it. | The same `codesign` command |
 | Was the download built from this code? | Yes, by GitHub, with a signed record. | `gh attestation verify Offhand.zip --repo yugstar/offhand` |
 | What does it cost? | Nothing. No account, no trial, no ads, no analytics. | [Apache 2.0](LICENSE) |
 
@@ -44,14 +44,26 @@ Accessibility is a strong permission: macOS would let an app that has it do much
 - **Tap right ⌥**, speak, **tap it again**. Or hold it while you speak and let go.
 - Prefer another key? Click it in the first window and press what you like: right ⌘, fn, F5, ⌃⌥Space.
 - Works in any app where you can type.
-- The menu bar icon has the language (English or Hindi), the last text, and "Start at login".
+- The menu bar icon has your languages, the last text, and "Start at login".
+
+## Languages
+
+English is in the app. Add only the ones you speak, so that the app stays small:
+
+1. In the menu bar icon or the first window, choose **Add a language** and pick one.
+2. Your browser downloads one file of about 40 MB, because the app cannot go online.
+3. Open that file. The language is ready and chosen.
+
+The app takes a file only if it is, to the byte, one it knows ([`languages.tsv`](languages.tsv)). There are over 70 languages, among them Hindi, Marathi, Urdu, Bengali, Tamil, Telugu, Kannada, Malayalam, Gujarati, Punjabi, Odia, Assamese, Spanish, French, German, Portuguese, Italian, Russian, Arabic, Chinese, Japanese and Korean.
+
+Hindi keeps English words in English letters, the way people write: *कल सुबह की meeting में project की रिपोर्ट भेज देना*.
 
 ## What it needs
 
 | | |
 |---|---|
-| Size | 82 MB, with both languages |
-| Memory while idle | about 9 MB |
+| Size | 41 MB, and about 40 MB for each language file you add |
+| Memory while idle | about 13 MB |
 | Memory while writing | about 90 MB, given back a minute later |
 | Time for a 4-second sentence | about 0.2 seconds |
 
@@ -59,7 +71,7 @@ Measured on GitHub's Apple silicon Mac with macOS 15.
 
 ## What it cannot do
 
-- One language at a time. A sentence that mixes Hindi and English comes out worse.
+- One language at a time: you choose it, the app does not guess it. Only Hindi was tried with English words mixed in.
 - It writes when you finish, not while you speak.
 - One recording is at most 5 minutes.
 - No Intel Macs.
@@ -73,7 +85,7 @@ You need Apple's Command Line Tools (`xcode-select --install`) and [Rust](https:
 ```sh
 git clone https://github.com/yugstar/offhand && cd offhand
 ./build.sh
-./test.sh                                 # speaks a sentence, checks the text and that the network is refused
+./test.sh                                 # speaks a sentence, checks the text that the network is refused, and that a language can be added
 cp -R build/Offhand.app /Applications/
 ```
 

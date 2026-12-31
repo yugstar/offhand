@@ -3,7 +3,21 @@ import AppKit
 /// Writes text at the cursor as key presses. The clipboard is never read.
 enum Typing {
     static var allowed: Bool { CGPreflightPostEventAccess() }
-    static func ask() { CGRequestPostEventAccess() }
+    @MainActor private(set) static var asked = false
+
+    @MainActor static func ask() {
+        asked = true
+        CGRequestPostEventAccess()
+    }
+
+    /// macOS tells a running app nothing about a permission it was just given; only a newly opened one has it.
+    @MainActor static func reopen() {
+        let new = NSWorkspace.OpenConfiguration()
+        new.createsNewApplicationInstance = true
+        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: new) { app, _ in
+            if app != nil { DispatchQueue.main.async { NSApp.terminate(nil) } }
+        }
+    }
 
     static func write(_ text: String) {
         for piece in pieces(text) {

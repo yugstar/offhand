@@ -30,6 +30,7 @@ private struct WelcomeView: View {
     @State private var typing = Typing.allowed
     @State private var trial = ""
     @ObservedObject private var settings = Settings.shared
+    @ObservedObject private var languages = Languages.shared
     private let clock = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -50,6 +51,8 @@ private struct WelcomeView: View {
                 row("Your key", settings.problem.isEmpty ? "Any key you like: one on its own, such as right ⌥, or several, such as ⌃⌥Space." : settings.problem) {
                     Button(settings.choosing ? "Press a key…" : settings.shortcut.label) { settings.choose() }
                 }
+                Divider()
+                row("Language", "English is in the app. Any other is a separate download, so that the app stays small.") { languageMenu }
                 Divider()
                 permission("Microphone", "Listens only between the two taps.", allowed: microphone == .authorized) {
                     if microphone == .notDetermined { AVCaptureDevice.requestAccess(for: .audio) { _ in } } else { open("Privacy_Microphone") }
@@ -78,6 +81,16 @@ private struct WelcomeView: View {
             microphone = AVCaptureDevice.authorizationStatus(for: .audio)
             typing = Typing.allowed
         }
+    }
+
+    private var languageMenu: some View {
+        Menu(languages.current.name) {
+            ForEach(languages.added, id: \.self) { one in Button(one.name) { languages.choose(one) } }
+            Menu("Add a language") {
+                ForEach(languages.all.filter { !languages.added.contains($0) }, id: \.self) { one in Button(one.name) { languages.choose(one) } }
+            }
+        }
+        .fixedSize()
     }
 
     private func fact(_ icon: String, _ text: String) -> some View {

@@ -11,6 +11,20 @@
     <key>CFBundleVersion</key><string>1</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSUIElement</key><true/>
+    <key>CFBundleDocumentTypes</key>
+    <array><dict>
+        <key>CFBundleTypeName</key><string>Offhand language</string>
+        <key>CFBundleTypeRole</key><string>Viewer</string>
+        <key>LSHandlerRank</key><string>Owner</string>
+        <key>LSItemContentTypes</key><array><string>io.github.yugstar.offhand.language</string></array>
+    </dict></array>
+    <key>UTExportedTypeDeclarations</key>
+    <array><dict>
+        <key>UTTypeIdentifier</key><string>io.github.yugstar.offhand.language</string>
+        <key>UTTypeDescription</key><string>Offhand language</string>
+        <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+        <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>offhand</string></array></dict>
+    </dict></array>
     <key>NSMicrophoneUsageDescription</key><string>It listens only from one tap of your key to the next. The sound becomes text on this Mac and is never saved or sent.</string>
 </dict>
 </plist>

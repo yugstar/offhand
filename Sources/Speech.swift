@@ -2,18 +2,16 @@ import Foundation
 
 /// Turns recorded sound into text with TinyASR. The model is in memory only around a dictation.
 final class Speech: @unchecked Sendable {
-    struct Language { let code, name, model: String }
-    static let languages = [Language(code: "en", name: "English", model: "en-ru-uk"),
-                            Language(code: "hi", name: "Hindi", model: "hi-mr-ur")]
+    struct Language { let code: String, model: URL }
     static let keepLoaded = 60.0   // seconds after the last use
 
     private let queue = DispatchQueue(label: "speech", qos: .userInitiated)
-    private let folder: URL
+    private let voice: URL   // Silero VAD
     private var models: OpaquePointer?
-    private var loaded = ""
+    private var loaded: URL?
     private var uses = 0
 
-    init(folder: URL) { self.folder = folder }
+    init(voice: URL) { self.voice = voice }
 
     /// Called when the key goes down, so that the model is ready when it comes up.
     func prepare(_ language: Language) {
@@ -33,8 +31,7 @@ final class Speech: @unchecked Sendable {
         if models != nil, loaded == language.model { return nil }
         unload()
         var error = [CChar](repeating: 0, count: 512)
-        models = tinyasr_load_file(folder.appendingPathComponent(language.model + ".tzf").path,
-                                   folder.appendingPathComponent("silero_vad.onnx").path, &error, error.count)
+        models = tinyasr_load_file(language.model.path, voice.path, &error, error.count)
         guard let models else { return Failure(message: String(cString: error)) }
         var cores: Int32 = 0
         var size = MemoryLayout<Int32>.size
@@ -47,7 +44,7 @@ final class Speech: @unchecked Sendable {
     private func unload() {
         if let models { tinyasr_free(models) }
         models = nil
-        loaded = ""
+        loaded = nil
         malloc_zone_pressure_relief(nil, 0)
     }
 
