@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-// Presses real keys: right Option alone, then right Option with "e", slowly and very fast; left Option must not count. Then ⌃⌥Space.
+// Presses real keys, Esc last: right Option alone, then right Option with "e", slowly and very fast; left Option must not count. Then ⌃⌥Space.
 func key(_ code: CGKeyCode, _ down: Bool, _ flags: CGEventFlags, wait: useconds_t = 200_000) {
     let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down)!
     event.flags = flags
@@ -15,3 +15,4 @@ key(61, true, right); key(14, true, right); key(14, false, right); key(61, false
 key(61, true, right); key(14, true, right, wait: 0); key(14, false, right, wait: 0); key(61, false, [])
 usleep(2_800_000)
 key(49, true, [.maskControl, .maskAlternate]); key(49, false, [.maskControl, .maskAlternate])
+key(53, true, []); key(53, false, [])

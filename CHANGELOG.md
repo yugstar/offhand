@@ -2,6 +2,7 @@
 
 ## 0.3.0
 
+- **Esc** while it listens throws the words away: nothing is written.
 - **My words** in the menu: names and terms, one per line. They are recognized better and spelled your way.
 - **Check for updates** in the menu opens the newest version in your browser. The app itself still cannot go online.
 - The text no longer ends in "...".

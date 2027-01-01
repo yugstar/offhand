@@ -23,7 +23,7 @@ import SwiftUI
         self.phase = phase
         shown += 1
         guard let screen = NSScreen.main else { return }
-        let size = NSSize(width: 480, height: 72)
+        let size = NSSize(width: 560, height: 72)
         panel.setFrame(NSRect(x: screen.visibleFrame.midX - size.width / 2, y: screen.visibleFrame.minY + 24, width: size.width, height: size.height), display: true)
         if !panel.isVisible { panel.alphaValue = 0 }
         panel.orderFrontRegardless()
@@ -60,7 +60,7 @@ private struct HudView: View {
             switch hud.phase {
             case .hidden: EmptyView()
             case .ready: Dots(level: 0); Shimmer(text: "\(appName) is ready. Press \(Settings.shared.shortcut.label) and speak")
-            case .listening: Dots(level: hud.level); Shimmer(text: "Listening. Press \(Settings.shared.shortcut.label) to finish")
+            case .listening: Dots(level: hud.level); Shimmer(text: "Listening. Press \(Settings.shared.shortcut.label) to finish, Esc to cancel")
             case .writing: Dots(level: 0); Shimmer(text: "Writing")
             case .note(let text):
                 Text(text)
