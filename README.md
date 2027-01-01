@@ -1,14 +1,15 @@
 <p align="center"><img src="docs/icon.png" width="112" alt=""></p>
 <h1 align="center">Offhand</h1>
 <p align="center"><b>Press a key, speak, press it again. Your words appear wherever you are typing.</b><br>
-Offline dictation for the Mac, built on <a href="https://github.com/dkaraush/tinyasr">TinyASR</a>.</p>
+Offline voice typing for the Mac in over 70 languages, Hindi and English among them.<br>
+A free, open-source alternative to Wispr Flow, built on <a href="https://github.com/dkaraush/tinyasr">TinyASR</a>.</p>
 <p align="center"><img src="docs/demo.gif" width="720" alt="The key is pressed, a small pill says Listening, and the spoken sentence appears in a coding agent"></p>
 
 - **Private.** Your voice becomes text on your Mac. Nothing is sent, and no recording is kept.
 - **Small.** A 41 MB app that uses about 20 MB of memory until you speak.
 - **Free.** No account, no ads, open source.
 
-Speech recognition is [TinyASR](https://github.com/dkaraush/tinyasr), a tiny offline model that knows over 70 languages. [Check every promise yourself](#can-you-trust-it).
+The speech to text is done by [TinyASR](https://github.com/dkaraush/tinyasr), a tiny offline model. [Check every promise yourself](#can-you-trust-it).
 
 ## Install
 
@@ -30,7 +31,7 @@ Accessibility is a strong permission: macOS would let an app that has it do much
 
 ## Use
 
-- **Press the Option key on the right of the space bar**, speak, **press it again**. Or hold it while you speak and let go.
+- **Press the Option key on the right of the space bar**, speak, **press it again**. Or hold it while you speak and let go (push to talk).
 - Changed your mind? Press **Esc** while it listens: nothing is written.
 - Prefer another key? Click it in the window and press another one: right Command, F5, or several together such as ⌃⌥Space. For fn, first set **Press fn key to** to **Do Nothing** in System Settings, Keyboard.
 - Works in any app where you can type: your editor, a chat, the terminal, or an AI agent that you would rather talk to.
