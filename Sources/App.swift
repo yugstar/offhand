@@ -115,6 +115,7 @@ import ServiceManagement
         case .success(""): hud.show(.note("Heard nothing"))
         case .success(let text):
             last = text
+            Settings.shared.uses += 1
             if let field = NSApp.keyWindow?.firstResponder as? NSTextView { return field.insertText(text, replacementRange: field.selectedRange()) }
             if NSApp.isActive { return Heard.shared.text = text }
             if Typing.allowed { return Typing.write(text + " ") }
