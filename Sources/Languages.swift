@@ -33,7 +33,7 @@ struct Language: Hashable {
         if let last = added.first(where: { $0.code == UserDefaults.standard.string(forKey: "language") }) { current = last }
     }
 
-    var speech: Speech.Language { Speech.Language(code: current.code, model: file(current) ?? inApp) }
+    var speech: Speech.Language { Speech.Language(code: current.code, model: file(current) ?? inApp, words: Words.all) }
 
     func choose(_ language: Language) {
         guard file(language) != nil else { return offer(language) }

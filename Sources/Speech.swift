@@ -2,7 +2,7 @@ import Foundation
 
 /// Turns recorded sound into text with TinyASR. The model is in memory only around a dictation.
 final class Speech: @unchecked Sendable {
-    struct Language { let code: String, model: URL }
+    struct Language { let code: String, model: URL, words: [String] }   // words: the user's own
     static let keepLoaded = 60.0   // seconds after the last use
 
     private let queue = DispatchQueue(label: "speech", qos: .userInitiated)
@@ -61,7 +61,7 @@ final class Speech: @unchecked Sendable {
             if !Self.stops(in: heard).isEmpty, case .success(let again) = words(in: Self.shorten(samples, heard), language) {
                 heard = Self.mark(heard, as: again)
             }
-            return .success(heard.map(\.text).joined(separator: " "))
+            return .success(Self.finish(heard.map(\.text).joined(separator: " "), language.words))
         }
     }
 
@@ -71,6 +71,8 @@ final class Speech: @unchecked Sendable {
             return .failure(Failure(message: String(cString: error)))
         }
         defer { tinyasr_file_free(file) }
+        // The dash keeps two entries from being read as one name. Measured: 2.5 misses more words, from 5 on they turn up in ordinary speech.
+        if !language.words.isEmpty { tinyasr_file_set_context(file, language.words.joined(separator: " - "), nil, nil, 3.5) }
         var words: [Word] = []
         func collect() {
             while let json = tinyasr_file_next(file) {
@@ -85,6 +87,14 @@ final class Speech: @unchecked Sendable {
         tinyasr_file_finish(file)
         collect()
         return .success(words)
+    }
+
+    /// The user's words spelled their way, and a full stop where the engine thinks more was to come: the key was pressed, so it was not.
+    static func finish(_ text: String, _ words: [String]) -> String {
+        words.reduce(text.hasSuffix("...") ? String(text.dropLast(2)) : text) { text, word in
+            text.replacingOccurrences(of: "(?<![\\p{L}\\p{N}])" + NSRegularExpression.escapedPattern(for: word) + "(?![\\p{L}\\p{N}])",
+                                      with: NSRegularExpression.escapedTemplate(for: word), options: [.regularExpression, .caseInsensitive])
+        }
     }
 
     /// The words that end with a full stop and a pause.

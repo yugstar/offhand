@@ -12,6 +12,7 @@ import ServiceManagement
     private let recorder = Recorder()
     private let hud = Hud()
     private let welcome = Welcome()
+    private let words = Words()
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private lazy var key = TalkKey { [weak self] in self?.keyChanged($0) }
     private var state = State.idle
@@ -24,6 +25,7 @@ import ServiceManagement
         let menu = NSMenu()
         menu.delegate = self
         item.menu = menu
+        NSApp.mainMenu = Words.editMenu()
         icon("waveform")
         recorder.level = { [weak self] level in DispatchQueue.main.async { MainActor.assumeIsolated { self?.hud.level = level } } }
         Settings.shared.apply = { [weak self] in self?.key.use($0) ?? false }
@@ -110,6 +112,7 @@ import ServiceManagement
         case .success(""): hud.show(.note("Heard nothing"))
         case .success(let text):
             last = text
+            if let field = NSApp.keyWindow?.firstResponder as? NSTextView { return field.insertText(text, replacementRange: field.selectedRange()) }
             if NSApp.isActive { return Heard.shared.text = text }
             if Typing.allowed { return Typing.write(text + " ") }
             copy(text)
@@ -154,12 +157,16 @@ import ServiceManagement
         menu.addItem(.separator())
         add("Copy last text", last.isEmpty ? nil : #selector(copyLast))
         add("Start at login", #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled)
+        add("My words…", #selector(showWords))
         add("Settings…", #selector(showWelcome))
         menu.addItem(.separator())
+        add("Check for updates", #selector(showReleases))
         add("Quit \(appName) \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")", #selector(quit))
     }
 
     @objc private func showWelcome() { welcome.show() }
+    @objc private func showWords() { words.show() }
+    @objc private func showReleases() { NSWorkspace.shared.open(URL(string: "https://github.com/yugstar/offhand/releases/latest")!) }   // in the browser: the app cannot go online
     @objc private func choose(_ row: NSMenuItem) { Languages.shared.choose(row.representedObject as! Language) }
     @objc private func copyLast() { copy(last) }
     @objc private func quit() { NSApp.terminate(nil) }
