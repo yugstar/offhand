@@ -60,7 +60,7 @@ private struct HudView: View {
             switch hud.phase {
             case .hidden: EmptyView()
             case .ready: Dots(level: 0); Shimmer(text: "\(appName) is ready. Press \(Settings.shared.shortcut.label) and speak")
-            case .listening: Dots(level: hud.level); Shimmer(text: Settings.shared.isNew ? "Listening. Press \(Settings.shared.shortcut.label) to finish, Esc to cancel" : "Listening")
+            case .listening: Dots(level: hud.level); Shimmer(text: Settings.shared.isNew ? "\(Settings.shared.shortcut.short) done · Esc cancel" : "Listening")
             case .writing: Dots(level: 0); Shimmer(text: "Writing")
             case .note(let text):
                 Text(text)

@@ -1,5 +1,9 @@
 # Changes
 
+## 0.4.0
+
+- A shorter pill while it listens, "Right ⌥ done · Esc cancel", for your first 5 dictations. Then it only says "Listening".
+
 ## 0.3.0
 
 - **Esc** while it listens throws the words away: nothing is written.

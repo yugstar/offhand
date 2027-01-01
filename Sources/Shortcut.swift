@@ -7,6 +7,12 @@ struct Shortcut: Equatable {
     let modifiers: UInt32   // Carbon's, 0 for a modifier key alone
     let label: String
 
+    /// "Right ⌥" for "right Option ⌥"; F5 and ⌃⌥Space stay as they are.
+    var short: String {
+        let words = label.split(separator: " ")
+        return words.count == 3 ? "\(words[0].capitalized) \(words[2])" : label
+    }
+
     static let standard = Shortcut(code: 61, modifiers: 0, label: "right Option ⌥")
 
     /// Modifier keys: name, the flag while either side is down, and the flag of the other side.
@@ -39,7 +45,7 @@ struct Shortcut: Equatable {
     @Published private(set) var choosing = false
     /// How often the user has dictated with this key. The pill explains it until they know it.
     var uses: Int { get { UserDefaults.standard.integer(forKey: "uses") } set { UserDefaults.standard.set(newValue, forKey: "uses") } }
-    var isNew: Bool { uses < 10 }
+    var isNew: Bool { uses < 5 }
     @Published private(set) var problem = ""
     var apply: ((Shortcut?) -> Bool)?   // nil stops listening for the key; false when another app has it
     private var monitor: Any?
