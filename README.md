@@ -2,7 +2,7 @@
 <h1 align="center">Offhand</h1>
 <p align="center"><b>Press a key, speak, press it again. Your words appear wherever you are typing.</b><br>
 Offline dictation for the Mac, built on <a href="https://github.com/dkaraush/tinyasr">TinyASR</a>.</p>
-<p align="center"><img src="docs/listening.png" width="720" alt="Telling a coding agent what to fix by voice, with a small Listening pill at the bottom of the screen"></p>
+<p align="center"><img src="docs/demo.gif" width="720" alt="The key is pressed, a small pill says Listening, and the spoken sentence appears in a coding agent"></p>
 
 - **Private.** Your voice becomes text on your Mac. Nothing is sent, and no recording is kept.
 - **Small.** A 41 MB app that uses about 20 MB of memory until you speak.
@@ -37,6 +37,11 @@ Accessibility is a strong permission: macOS would let an app that has it do much
 - Names and terms it gets wrong, such as kubectl or a colleague's name: add them under **My words** in the menu bar icon, one per line. Up to about 30 help it hear better.
 - The menu bar icon also has your languages, the last text, "Start at login" and "Check for updates", which opens your browser.
 
+## Update
+
+1. In the menu bar icon, choose **Check for updates**. Your browser opens the newest version; the menu shows yours next to **Quit**.
+2. Download `Offhand.zip` and open it. Quit Offhand, drag the new one to Applications and click **Replace**. Your permissions stay.
+
 ## Languages
 
 English is in the app. Add only the ones you speak, so that the app stays small:
@@ -56,8 +61,8 @@ You give this app your microphone, so do not take its word for anything. Here is
 | You may ask | The answer | Check it |
 |---|---|---|
 | Does my voice leave my Mac? | No. The app works without internet and has no permission to use it. | `codesign -d --entitlements - /Applications/Offhand.app` lists two entries: the sandbox and the microphone. There is no network entry. |
-| When does it listen? | Only when you press your key, until you press it again. macOS shows its orange microphone dot meanwhile. | [`App.swift`](Sources/App.swift), [`Recorder.swift`](Sources/Recorder.swift) |
-| Does it read what I type? | No. It notices your chosen key, and that some other key was pressed, but not which one. | [`TalkKey.swift`](Sources/TalkKey.swift), under 80 lines |
+| When does it listen? | Only when you press your key, until you press it or Esc. macOS shows its orange microphone dot meanwhile. | [`App.swift`](Sources/App.swift), [`Recorder.swift`](Sources/Recorder.swift) |
+| Does it read what I type? | No. It notices your chosen key, Esc while it listens, and that some other key was pressed, but not which one. | [`TalkKey.swift`](Sources/TalkKey.swift), under 100 lines |
 | What does it save? | Your key, your words, your languages and the language files you add. Sound is dropped once it is text. The last text stays in memory until you quit. | Look in `~/Library/Containers/io.github.yugstar.offhand` |
 | Can it read my files? | No. The sandbox gives it a folder of its own, and it can read a language file that you open with it. | The same `codesign` command |
 | Was the download built from this code? | Yes, by GitHub, with a signed record. | `gh attestation verify Offhand.zip --repo yugstar/offhand` |
