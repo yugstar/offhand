@@ -37,6 +37,9 @@ struct Shortcut: Equatable {
     static let shared = Settings()
     @Published private(set) var shortcut: Shortcut
     @Published private(set) var choosing = false
+    /// How often the user has dictated with this key. The pill explains it until they know it.
+    var uses: Int { get { UserDefaults.standard.integer(forKey: "uses") } set { UserDefaults.standard.set(newValue, forKey: "uses") } }
+    var isNew: Bool { uses < 10 }
     @Published private(set) var problem = ""
     var apply: ((Shortcut?) -> Bool)?   // nil stops listening for the key; false when another app has it
     private var monitor: Any?
@@ -79,6 +82,7 @@ struct Shortcut: Equatable {
     private func set(_ new: Shortcut) {
         stop(using: new)
         guard shortcut == new else { return problem = "Another app uses \(new.label). Choose another key." }
+        uses = 0
         UserDefaults.standard.set([Int(new.code), Int(new.modifiers), new.label], forKey: "shortcut")
     }
 

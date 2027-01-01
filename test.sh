@@ -64,7 +64,7 @@ if [ "${1:-}" = "--keys" ]; then   # takes the keyboard for 12 seconds; the term
     signed_app keys
     "$t/keys.app/Contents/MacOS/keys" > "$t/keys.txt" & sleep 2; "$t/press"; wait %1
     sed 's/^/   /' "$t/keys.txt"
-    grep -qx "keys: down up down cancelled up down cancelled | down up" "$t/keys.txt" || fail "the key"
+    grep -qx "keys: down up down cancelled up down cancelled | down up escape" "$t/keys.txt" || fail "the key"
     grep -qx "typed: exact" "$t/keys.txt" || fail "the typing"
 fi
 echo "All good."

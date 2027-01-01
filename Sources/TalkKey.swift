@@ -5,12 +5,13 @@ import Carbon.HIToolbox
 /// A key press such as F5 is registered with macOS, which reports that one only. For a modifier alone it asks macOS
 /// "which modifiers are down?" and "how many keys and clicks so far?" (a number, not which ones).
 @MainActor final class TalkKey {
-    enum Event { case down, up, cancelled }
+    enum Event { case down, up, cancelled, escape }
     private let changed: (Event) -> Void
     private var held = false
     private var count: UInt32 = 0
     private var timer: Timer?
     private var hotKey: EventHotKeyRef?
+    private var escape: EventHotKeyRef?
     private var handler: EventHandlerRef?
 
     init(changed: @escaping (Event) -> Void) { self.changed = changed }
@@ -49,16 +50,33 @@ import Carbon.HIToolbox
         if !down { held = false }
     }
 
-    private func register(_ shortcut: Shortcut) -> Bool {
+    /// Esc belongs to this app only while it listens, so that it does not also reach the app behind.
+    func takeEscape(_ on: Bool) {
+        if on, escape == nil {
+            install()
+            RegisterEventHotKey(UInt32(kVK_Escape), 0, EventHotKeyID(signature: 0x74616C6B, id: 2), GetApplicationEventTarget(), 0, &escape)
+        } else if !on, let escape {
+            UnregisterEventHotKey(escape)
+            self.escape = nil
+        }
+    }
+
+    private func install() {
         if handler == nil {
             let kinds = [kEventHotKeyPressed, kEventHotKeyReleased].map { EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32($0)) }
             InstallEventHandler(GetApplicationEventTarget(), { _, event, me in
                 let down = GetEventKind(event) == UInt32(kEventHotKeyPressed)
+                var id = EventHotKeyID()
+                GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil, MemoryLayout<EventHotKeyID>.size, nil, &id)
                 let key = Unmanaged<TalkKey>.fromOpaque(me!).takeUnretainedValue()
-                MainActor.assumeIsolated { key.changed(down ? .down : .up) }
+                MainActor.assumeIsolated { if id.id == 1 { key.changed(down ? .down : .up) } else if down { key.changed(.escape) } }
                 return noErr
             }, 2, kinds, Unmanaged.passUnretained(self).toOpaque(), &handler)
         }
+    }
+
+    private func register(_ shortcut: Shortcut) -> Bool {
+        install()
         return RegisterEventHotKey(UInt32(shortcut.code), shortcut.modifiers, EventHotKeyID(signature: 0x74616C6B, id: 1), GetApplicationEventTarget(), 0, &hotKey) == noErr
     }
 }

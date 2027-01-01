@@ -31,6 +31,7 @@ Accessibility is a strong permission: macOS would let an app that has it do much
 ## Use
 
 - **Press the Option key on the right of the space bar**, speak, **press it again**. Or hold it while you speak and let go.
+- Changed your mind? Press **Esc** while it listens: nothing is written.
 - Prefer another key? Click it in the window and press another one: right Command, F5, or several together such as ⌃⌥Space. For fn, first set **Press fn key to** to **Do Nothing** in System Settings, Keyboard.
 - Works in any app where you can type: your editor, a chat, the terminal, or an AI agent that you would rather talk to.
 - Names and terms it gets wrong, such as kubectl or a colleague's name: add them under **My words** in the menu bar icon, one per line. Up to about 30 help it hear better.

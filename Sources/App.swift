@@ -67,6 +67,7 @@ import ServiceManagement
             guard state == .recording, !tapped else { return }
             if Date().timeIntervalSince(pressed) < Self.tap { tapped = true } else { end() }
         case .cancelled: if !tapped { cancel() }
+        case .escape: cancel()
         }
     }
 
@@ -80,6 +81,7 @@ import ServiceManagement
         tapped = false
         recording += 1
         let this = recording
+        key.takeEscape(true)
         icon("waveform.circle.fill")
         hud.level = 0
         hud.show(.listening)
@@ -95,6 +97,7 @@ import ServiceManagement
     private func end() {
         guard state == .recording else { return }
         state = .stopping
+        key.takeEscape(false)
         after(Self.tail) {
             let samples = self.recorder.stop()
             guard Double(samples.count) >= Self.shortest * Recorder.rate else { return self.rest() }
@@ -112,6 +115,7 @@ import ServiceManagement
         case .success(""): hud.show(.note("Heard nothing"))
         case .success(let text):
             last = text
+            Settings.shared.uses += 1
             if let field = NSApp.keyWindow?.firstResponder as? NSTextView { return field.insertText(text, replacementRange: field.selectedRange()) }
             if NSApp.isActive { return Heard.shared.text = text }
             if Typing.allowed { return Typing.write(text + " ") }
@@ -123,6 +127,7 @@ import ServiceManagement
 
     private func rest() {
         state = .idle
+        key.takeEscape(false)
         icon("waveform")
         hud.hide()
     }
